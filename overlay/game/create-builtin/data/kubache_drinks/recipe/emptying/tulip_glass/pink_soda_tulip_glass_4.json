@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:pink_soda_tulip_glass_4"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:tulip_glass"
+    },
+    {
+      "amount": 200,
+      "id": "kubache_drinks:pink_soda"
+    }
+  ]
+}

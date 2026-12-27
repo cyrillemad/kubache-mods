@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "create:iron_sheet",
+    "minecraft:redstone",
+    "create:rose_quartz"
+  ],
+  "result": {
+    "id": "kubache_locks:card_blank",
+    "count": 2
+  }
+}

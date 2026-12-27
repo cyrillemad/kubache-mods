@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_features",
+  "step": "vegetal_decoration",
+  "features": "farmersdelight:wild_cabbages",
+  "biomes": [
+    "minecraft:beach",
+    "minecraft:stony_shore",
+    "minecraft:meadow"
+  ]
+}

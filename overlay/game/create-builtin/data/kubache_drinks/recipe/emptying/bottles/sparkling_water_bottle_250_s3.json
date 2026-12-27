@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:sparkling_water_bottle_250_s3"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:bottle_250"
+    },
+    {
+      "amount": 150,
+      "id": "kubache_drinks:sparkling_water"
+    }
+  ]
+}

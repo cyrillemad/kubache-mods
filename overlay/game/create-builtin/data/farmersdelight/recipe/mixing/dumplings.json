@@ -1,0 +1,16 @@
+{
+  "type": "create:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "minecraft:wheat",
+    "farmersdelight:cabbage_leaf",
+    "farmersdelight:onion",
+    "minecraft:porkchop"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:dumplings"
+    }
+  ],
+  "processing_time": 200
+}

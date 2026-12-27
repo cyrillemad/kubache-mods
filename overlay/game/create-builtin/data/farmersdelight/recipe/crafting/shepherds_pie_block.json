@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:baked_potato",
+    "minecraft:milk_bucket",
+    "minecraft:baked_potato",
+    "minecraft:cooked_mutton",
+    "minecraft:cooked_mutton",
+    "minecraft:cooked_mutton",
+    "farmersdelight:onion",
+    "minecraft:bowl",
+    "farmersdelight:onion"
+  ],
+  "result": {
+    "id": "farmersdelight:shepherds_pie_block",
+    "count": 1
+  }
+}

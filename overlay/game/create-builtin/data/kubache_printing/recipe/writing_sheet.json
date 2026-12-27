@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:paper"
+  ],
+  "result": {
+    "id": "minecraft:writable_book",
+    "components": {
+      "minecraft:item_model": "kubache_printing:writing_sheet",
+      "minecraft:custom_data": {
+        "kubache_printing:sheet": 1
+      },
+      "minecraft:item_name": {
+        "translate": "item.kubache_printing.writing_sheet"
+      }
+    }
+  }
+}

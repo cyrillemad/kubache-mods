@@ -1,0 +1,16 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "minecraft:cod",
+    "farmersdelight:tomato",
+    "farmersdelight:onion",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:fish_stew"
+    }
+  ],
+  "processing_time": 200
+}

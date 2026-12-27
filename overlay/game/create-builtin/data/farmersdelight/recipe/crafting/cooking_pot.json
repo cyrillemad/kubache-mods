@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "bSb",
+    "iWi",
+    "iii"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "S": "minecraft:wooden_shovel",
+    "W": "minecraft:water_bucket",
+    "b": "minecraft:brick"
+  },
+  "result": {
+    "id": "farmersdelight:cooking_pot",
+    "count": 1
+  }
+}

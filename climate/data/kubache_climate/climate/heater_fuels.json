@@ -1,0 +1,9 @@
+{
+  "fuels": [
+    { "fluid": "#c:diesel", "heat": 1.0 },
+    { "fluid": "#c:biodiesel", "heat": 0.85 },
+    { "fluid": "#c:gasoline", "heat": 0.8 },
+    { "fluid": "#c:ethanol", "heat": 0.6 },
+    { "fluid": "#c:plantoil", "heat": 0.5 }
+  ]
+}

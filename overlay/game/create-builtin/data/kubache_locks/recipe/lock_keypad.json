@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " L ",
+    "IRI",
+    " B "
+  ],
+  "key": {
+    "L": "create:electron_tube",
+    "I": "create:iron_sheet",
+    "R": "minecraft:redstone",
+    "B": "minecraft:stone_button"
+  },
+  "result": {
+    "id": "kubache_locks:lock_keypad",
+    "count": 1
+  }
+}

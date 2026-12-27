@@ -1,0 +1,17 @@
+{
+  "slots": 8,
+  "player_inventory": true,
+  "inputs": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "results": [
+    7
+  ],
+  "data_slots": 4
+}

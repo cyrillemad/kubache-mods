@@ -1,0 +1,16 @@
+[package]
+name = "slim-title"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "mods/slim-title compiled as a statically linked built-in mod (game feature `slim-title`)"
+
+# Same trick as crates/create-builtin: the mod's own lib.rs, with the mod API from core/
+# instead of a downloaded SDK.
+[lib]
+name = "slim_title"
+path = "../../mods/slim-title/src/lib.rs"
+
+[dependencies]
+mod-api = { package = "sunrise-mod-api", path = "../../core/crates/sunrise-mod-api" }

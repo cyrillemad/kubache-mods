@@ -1,0 +1,34 @@
+{
+  "template": "minecraft:stick",
+  "max_stack_size": 1,
+  "components": {
+    "!minecraft:cooking_fuel": {},
+    "minecraft:consumable": {
+      "consume_seconds": 2.0,
+      "animation": "drink",
+      "sound": "minecraft:entity.generic.drink",
+      "has_consume_particles": false
+    },
+    "minecraft:use_remainder": {
+      "id": "kubache_drinks:cola_bottle_500_s6",
+      "count": 1
+    },
+    "minecraft:lore": [
+      {
+        "translate": "kubache.drinks.volume",
+        "color": "gray",
+        "italic": false,
+        "with": [
+          {
+            "text": "350",
+            "color": "aqua"
+          },
+          {
+            "text": "500",
+            "color": "white"
+          }
+        ]
+      }
+    ]
+  }
+}

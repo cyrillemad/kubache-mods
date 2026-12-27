@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:small_cylinder",
+    {
+      "type": "neoforge:single",
+      "amount": 250,
+      "fluid": "kubache_drinks:carbon_dioxide"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:small_co2_cylinder"
+    }
+  ]
+}

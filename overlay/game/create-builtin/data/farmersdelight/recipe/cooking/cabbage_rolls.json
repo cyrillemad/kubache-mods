@@ -1,0 +1,14 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "farmersdelight:cabbage_leaf",
+    "farmersdelight:minced_beef"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:cabbage_rolls"
+    }
+  ],
+  "processing_time": 200
+}

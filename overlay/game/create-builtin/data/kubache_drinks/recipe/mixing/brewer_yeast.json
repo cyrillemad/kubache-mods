@@ -1,0 +1,18 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    "minecraft:sugar",
+    "minecraft:sugar",
+    "minecraft:sugar",
+    {
+      "type": "neoforge:single",
+      "amount": 250,
+      "fluid": "kubache_drinks:boiled_water"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:brewer_yeast"
+    }
+  ]
+}

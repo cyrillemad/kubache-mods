@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All rights reserved"
+[[mods]]
+modId="ref01"
+version="1.0"
+displayName="Kubache reference fixture"
+description="Local integration checks for Create on a disposable development world."

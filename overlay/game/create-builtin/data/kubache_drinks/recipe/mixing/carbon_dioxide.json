@@ -1,0 +1,13 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    "kubache_drinks:limestone_dust"
+  ],
+  "heat_requirement": "heated",
+  "results": [
+    {
+      "amount": 250,
+      "id": "kubache_drinks:carbon_dioxide"
+    }
+  ]
+}

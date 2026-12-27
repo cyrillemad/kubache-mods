@@ -1,0 +1,5 @@
+{
+  "template": "minecraft:wheat",
+  "item": false,
+  "block_item": "kubache_drinks:hops_seeds"
+}

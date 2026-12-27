@@ -1,0 +1,36 @@
+{
+  "profiles": {
+    "snowy": { "mean": -8, "season": 10, "day": 4 },
+    "cool": { "mean": 5, "season": 13, "day": 5 },
+    "temperate": { "mean": 11, "season": 14, "day": 5 },
+    "tropical": { "mean": 26, "season": 3, "day": 4 },
+    "arid": { "mean": 28, "season": 6, "day": 10 }
+  },
+  "biomes": {
+    "minecraft:jungle": "tropical",
+    "minecraft:sparse_jungle": "tropical",
+    "minecraft:bamboo_jungle": "tropical",
+    "minecraft:savanna": "arid",
+    "minecraft:savanna_plateau": "arid",
+    "minecraft:windswept_savanna": "arid",
+    "minecraft:desert": "arid",
+    "minecraft:badlands": "arid",
+    "minecraft:eroded_badlands": "arid",
+    "minecraft:wooded_badlands": "arid",
+    "minecraft:stony_peaks": "cool",
+    "minecraft:deep_frozen_ocean": "snowy"
+  },
+  "by_temperature": [
+    { "below": 0.15, "profile": "snowy" },
+    { "below": 0.5, "profile": "cool" },
+    { "below": 1.5, "profile": "temperate" }
+  ],
+  "otherwise": "arid",
+  "inherit": [
+    "minecraft:river",
+    "minecraft:frozen_river",
+    "minecraft:beach",
+    "minecraft:snowy_beach"
+  ],
+  "inherit_fallback": "temperate"
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:bread",
+    "farmersdelight:fried_egg",
+    "farmersdelight:fried_egg"
+  ],
+  "result": {
+    "id": "farmersdelight:egg_sandwich",
+    "count": 1
+  }
+}

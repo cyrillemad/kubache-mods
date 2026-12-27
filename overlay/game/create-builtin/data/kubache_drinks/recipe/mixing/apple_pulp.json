@@ -1,0 +1,12 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    "minecraft:apple",
+    "minecraft:apple"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:apple_pulp"
+    }
+  ]
+}

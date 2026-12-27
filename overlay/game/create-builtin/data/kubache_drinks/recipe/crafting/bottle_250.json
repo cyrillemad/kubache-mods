@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S",
+    "B"
+  ],
+  "key": {
+    "S": "#minecraft:wooden_buttons",
+    "B": "minecraft:glass_bottle"
+  },
+  "result": {
+    "id": "kubache_drinks:bottle_250",
+    "count": 1
+  }
+}

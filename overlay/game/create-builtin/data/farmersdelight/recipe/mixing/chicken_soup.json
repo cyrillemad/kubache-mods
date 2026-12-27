@@ -1,0 +1,17 @@
+{
+  "type": "create:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "minecraft:chicken",
+    "minecraft:carrot",
+    "farmersdelight:cabbage_leaf",
+    "farmersdelight:onion",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:chicken_soup"
+    }
+  ],
+  "processing_time": 200
+}

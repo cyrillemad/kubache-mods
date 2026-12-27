@@ -1,0 +1,8 @@
+{
+  "template": "minecraft:dirt",
+  "item": false,
+  "block_item": "farmersdelight:rich_soil",
+  "properties": {
+    "random_ticks": true
+  }
+}

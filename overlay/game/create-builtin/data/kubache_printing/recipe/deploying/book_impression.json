@@ -1,0 +1,12 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    "minecraft:book",
+    "kubache_printing:printing_plate"
+  ],
+  "results": [
+    {
+      "id": "kubache_printing:book_impression"
+    }
+  ]
+}

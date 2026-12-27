@@ -1,0 +1,9 @@
+{
+  "name": "Холодная зима",
+  "temperature_offset": -8.0,
+  "precipitation": 1.5,
+  "wind": 1.3,
+  "year_speed": 1.0,
+  "duration_hours": 72,
+  "fade_hours": 6
+}

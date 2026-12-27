@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "kubache_drinks:item/berry_milkshake_bottle_3000_2"
+  }
+}

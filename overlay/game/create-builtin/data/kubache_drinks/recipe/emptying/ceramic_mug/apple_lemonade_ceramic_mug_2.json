@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:apple_lemonade_ceramic_mug_2"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:ceramic_mug"
+    },
+    {
+      "amount": 100,
+      "id": "kubache_drinks:apple_lemonade"
+    }
+  ]
+}

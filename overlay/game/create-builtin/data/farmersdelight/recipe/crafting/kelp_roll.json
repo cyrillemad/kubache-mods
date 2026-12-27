@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "food",
+  "pattern": [
+    "RXR",
+    "###"
+  ],
+  "key": {
+    "R": "farmersdelight:cooked_rice",
+    "X": "minecraft:carrot",
+    "#": "minecraft:dried_kelp"
+  },
+  "result": {
+    "id": "farmersdelight:kelp_roll",
+    "count": 1
+  }
+}

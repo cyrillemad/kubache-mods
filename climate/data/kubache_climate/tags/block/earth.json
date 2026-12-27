@@ -1,0 +1,14 @@
+{
+  "values": [
+    "minecraft:farmland",
+    "minecraft:dirt_path",
+    "minecraft:clay",
+    "#minecraft:sand",
+    "minecraft:gravel",
+    "minecraft:suspicious_gravel",
+    "minecraft:soul_sand",
+    "minecraft:soul_soil",
+    { "id": "farmersdelight:rich_soil_farmland", "required": false },
+    { "id": "farmersdelight:organic_compost", "required": false }
+  ]
+}

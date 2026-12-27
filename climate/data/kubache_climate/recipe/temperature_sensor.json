@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "T": "kubache_climate:thermometer",
+    "A": "create:andesite_alloy",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "T",
+    "A",
+    "R"
+  ],
+  "result": {
+    "id": "kubache_climate:temperature_sensor"
+  }
+}

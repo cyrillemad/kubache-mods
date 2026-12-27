@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:melon_juice_bottle_3000_s49",
+    {
+      "type": "neoforge:single",
+      "amount": 550,
+      "fluid": "kubache_drinks:melon_juice"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:melon_juice_bottle_3000"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:grape_juice_glass_2"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:glass_cup"
+    },
+    {
+      "amount": 100,
+      "id": "kubache_drinks:grape_juice"
+    }
+  ]
+}

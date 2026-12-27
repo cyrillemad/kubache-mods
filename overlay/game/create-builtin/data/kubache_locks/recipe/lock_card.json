@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " L ",
+    "BPB",
+    " C "
+  ],
+  "key": {
+    "L": "create:electron_tube",
+    "B": "create:brass_sheet",
+    "P": "kubache_locks:lock_keypad",
+    "C": "minecraft:comparator"
+  },
+  "result": {
+    "id": "kubache_locks:lock_card",
+    "count": 1
+  }
+}

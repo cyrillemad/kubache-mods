@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:co2_cylinder"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:cylinder"
+    },
+    {
+      "amount": 1000,
+      "id": "kubache_drinks:carbon_dioxide"
+    }
+  ]
+}

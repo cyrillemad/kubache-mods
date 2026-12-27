@@ -1,0 +1,37 @@
+{
+  "windows": {
+    "base": "e24969c7a3ec4e02fa969e3c794235727dce0d84d25be6bbd2c35526368cd75f",
+    "preview": "d114659730e714cb27f045ae1aacbe5879bbd73ae2b1352f098d8c17cf123c97",
+    "ctl": "837027f5d3b4db56609544ae8602ea0548da83e161792f2e1eb84d6d4752e9d0",
+    "mod": "44bf9655818aaa132ef0d402bf1e9310dd55f6e7fc16932fd5b89a690d6be95e",
+    "resources": "34f347975e9252afdc02aa440877594d40f97b505fc60d3e74c311c55e6e84c2",
+    "jar_sha512": "11cc8fc049d2f67f6548c7abfada6b82a3adb5c7ca410a742de04bbca76e03862c518721b88d806f6e6d768a4d68531fdb903a85859b25d1484d550cc7bafd4b",
+    "minecraft": "26.3",
+    "create_assets": "6.0.10"
+  },
+  "java": {
+    "minecraft": "1.21.1",
+    "neoforge": "21.1.219",
+    "moddev": "2.0.141",
+    "revision": "b62e837acab5e2ceeb7bfd0c9fd551c64b52dd18",
+    "embedded": [
+      "Registrate-MC1.21-1.3.0+67.jar",
+      "flywheel-neoforge-1.21.1-1.0.7.jar",
+      "ponder-neoforge-1.0.92+mc1.21.1.jar"
+    ],
+    "files": {
+      "create.jar": [
+        "https://maven.createmod.net/com/simibubi/create/create-1.21.1/6.0.11-338/create-1.21.1-6.0.11-338.jar",
+        "6038ee9342d7c8ae095ae13971e33f3128c13cddb67ec58c9062dca3767f2d70"
+      ],
+      "jdk21.zip": [
+        "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+        "bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2"
+      ],
+      "gradle.zip": [
+        "https://services.gradle.org/distributions/gradle-8.14.3-bin.zip",
+        "bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531"
+      ]
+    }
+  }
+}

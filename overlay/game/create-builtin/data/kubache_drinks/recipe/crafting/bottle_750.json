@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "PBP",
+    " G "
+  ],
+  "key": {
+    "S": "#minecraft:wooden_buttons",
+    "B": "minecraft:glass_bottle",
+    "P": "minecraft:glass_pane",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "kubache_drinks:bottle_750",
+    "count": 1
+  }
+}

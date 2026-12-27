@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "kubache_drinks:item/berry_mors_bottle_750_s4"
+  }
+}

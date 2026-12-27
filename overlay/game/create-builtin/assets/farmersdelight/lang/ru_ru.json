@@ -1,0 +1,22 @@
+{
+  "item.farmersdelight.trellised_tomato_seeds": "Семена томата с верёвкой",
+  "kubache.feast.bowl": "Возьмите пустую миску",
+  "kubache.browser.fd_serving": "Раздача порций",
+  "block.farmersdelight.roast_chicken_block": "Запечённая курица",
+  "item.farmersdelight.roast_chicken": "Порция запечённой курицы",
+  "kubache.browser.fd_cooking": "Варка в кастрюле",
+  "kubache.browser.fd_frying": "Жарка на плите",
+  "kubache.browser.fd_cutting": "Разделка",
+  "kubache.kitchen.bowl": "Поставьте миску",
+  "kubache.kitchen.heat": "Нужен нагрев снизу",
+  "kubache.kitchen.full": "Заберите блюдо",
+  "kubache.kitchen.ready": "Блюдо готово",
+  "kubache.kitchen.cooking": "Готовится",
+  "kubache.kitchen.empty": "До 6 ингредиентов",
+  "effect.farmersdelight.comfort": "Комфорт",
+  "effect.farmersdelight.nourishment": "Питательность",
+  "effect.farmersdelight.comfort.heal": "Без насыщения возвращает полсердца за 4 с.",
+  "effect.farmersdelight.comfort.pause": "Во время регенерации не действует.",
+  "effect.farmersdelight.nourishment.save": "Голод расходуется только при быстром лечении.",
+  "effect.farmersdelight.nourishment.eat": "Можно есть даже при полной сытости."
+}

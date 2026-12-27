@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "kubache_drinks:item/hot_chocolate_glass_2"
+  }
+}

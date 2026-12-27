@@ -1,0 +1,21 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "amount": 750,
+      "fluid": "minecraft:milk"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 250,
+      "fluid": "kubache_drinks:berry_syrup"
+    }
+  ],
+  "results": [
+    {
+      "amount": 1000,
+      "id": "kubache_drinks:berry_milkshake"
+    }
+  ]
+}

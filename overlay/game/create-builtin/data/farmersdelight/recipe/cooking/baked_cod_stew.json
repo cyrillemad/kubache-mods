@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "minecraft:cooked_cod",
+    "minecraft:potato",
+    "minecraft:egg",
+    "farmersdelight:tomato",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:baked_cod_stew"
+    }
+  ],
+  "processing_time": 200
+}

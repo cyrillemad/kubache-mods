@@ -1,0 +1,7 @@
+{
+  "snow_below": 1,
+  "melt_above": 2,
+  "ice_below": -6,
+  "drift_layers": 4,
+  "heavy_from": 1.4
+}

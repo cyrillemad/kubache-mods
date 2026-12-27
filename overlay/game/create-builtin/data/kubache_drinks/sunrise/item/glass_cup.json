@@ -1,0 +1,24 @@
+{
+  "template": "minecraft:stick",
+  "max_stack_size": 64,
+  "components": {
+    "!minecraft:cooking_fuel": {},
+    "minecraft:lore": [
+      {
+        "translate": "kubache.drinks.volume",
+        "color": "gray",
+        "italic": false,
+        "with": [
+          {
+            "text": "0",
+            "color": "aqua"
+          },
+          {
+            "text": "250",
+            "color": "white"
+          }
+        ]
+      }
+    ]
+  }
+}

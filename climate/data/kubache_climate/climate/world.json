@@ -1,0 +1,10 @@
+{
+  "underground": 8,
+  "depth_blocks": 24,
+  "altitude_from": 80,
+  "blocks_per_degree": 12,
+  "constant_dimensions": {
+    "minecraft:the_nether": 45,
+    "minecraft:the_end": -10
+  }
+}

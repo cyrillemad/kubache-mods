@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:mead_tulip_glass_5",
+    {
+      "type": "neoforge:single",
+      "amount": 100,
+      "fluid": "kubache_drinks:mead"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:mead_tulip_glass"
+    }
+  ]
+}

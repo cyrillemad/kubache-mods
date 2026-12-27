@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:cup_coupe",
+    {
+      "type": "neoforge:single",
+      "amount": 100,
+      "fluid": "kubache_drinks:cola"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:cola_cup_coupe"
+    }
+  ]
+}

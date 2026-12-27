@@ -1,0 +1,16 @@
+{
+  "type": "create:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "minecraft:beef",
+    "minecraft:carrot",
+    "minecraft:potato",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:beef_stew"
+    }
+  ],
+  "processing_time": 200
+}

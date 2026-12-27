@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:berry_mors_wheat_glass_5"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:wheat_glass"
+    },
+    {
+      "amount": 250,
+      "id": "kubache_drinks:berry_mors"
+    }
+  ]
+}

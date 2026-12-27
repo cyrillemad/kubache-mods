@@ -1,0 +1,13 @@
+{
+  "item.kubache_printing.printing_plate": "Печатная форма",
+  "item.kubache_printing.book_impression": "Оттиск книги",
+  "item.kubache_printing.sheet_impression": "Оттиск листа",
+  "item.kubache_printing.writing_sheet": "Писчий лист",
+  "fluid.kubache_printing.ink": "Печатные чернила",
+  "block.kubache_printing.ink": "Печатные чернила",
+  "item.kubache_printing.ink_bucket": "Ведро печатных чернил",
+  "kubache.browser.master_kept": "Оригинал останется в руке",
+  "kubache.browser.book_plate": "Форма книги · 128 оттисков",
+  "kubache.browser.sheet_plate": "Форма листа · 128 оттисков",
+  "kubache.browser.ink_per_page": "5 мВ чернил на страницу"
+}

@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:mead_bottle_250_s2"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:bottle_250"
+    },
+    {
+      "amount": 100,
+      "id": "kubache_drinks:mead"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:beer_mug",
+    {
+      "type": "neoforge:single",
+      "amount": 500,
+      "fluid": "kubache_drinks:grape_juice"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:grape_juice_beer_mug"
+    }
+  ]
+}

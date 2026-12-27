@@ -1,0 +1,11 @@
+{
+  "textures": {"metal":"kubache_locks:block/hardware","particle":"#metal"},
+  "elements": [
+    {"name":"Mount","from":[6.1875,6.1875,8],"to":[9.8125,9.8125,8.125],"faces":{"north":{"uv":[1.5,12,2,12.5],"texture":"#metal"},"east":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"west":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"south":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"up":{"uv":[2,12,2.5,12.5],"texture":"#metal"},"down":{"uv":[0.5,12,1,12.5],"texture":"#metal"}}},
+    {"name":"Case","from":[6,6,8.0625],"to":[10,10,8.5],"faces":{"north":{"uv":[1.5,12,2,12.5],"texture":"#metal"},"east":{"uv":[3.5,12,4,12.5],"texture":"#metal"},"west":{"uv":[3.5,12,4,12.5],"texture":"#metal"},"south":{"uv":[8,6,16,12],"texture":"#metal"},"up":{"uv":[4,12,4.5,12.5],"texture":"#metal"},"down":{"uv":[2,12,2.5,12.5],"texture":"#metal"}}},
+    {"name":"Top lip","from":[6.25,9,8.5],"to":[9.75,9.65625,8.625],"faces":{"north":{"uv":[2.5,12,3,12.5],"texture":"#metal"},"east":{"uv":[2.5,12,3,12.5],"texture":"#metal"},"west":{"uv":[2.5,12,3,12.5],"texture":"#metal"},"south":{"uv":[8.5,6.5,15.5,7.5],"texture":"#metal"},"up":{"uv":[4.5,12,5,12.5],"texture":"#metal"},"down":{"uv":[0.5,12,1,12.5],"texture":"#metal"}}},
+    {"name":"Card guide","from":[6.25,8.34375,8.5],"to":[9.75,8.65625,8.625],"faces":{"north":{"uv":[3,12,3.5,12.5],"texture":"#metal"},"east":{"uv":[3,12,3.5,12.5],"texture":"#metal"},"west":{"uv":[3,12,3.5,12.5],"texture":"#metal"},"south":{"uv":[8.5,8,15.5,8.5],"texture":"#metal"},"up":{"uv":[4,12,4.5,12.5],"texture":"#metal"},"down":{"uv":[0.5,12,1,12.5],"texture":"#metal"}}},
+    {"name":"LED","from":[9,6.65625,8.5],"to":[9.25,8,8.5625],"faces":{"north":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"east":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"west":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"south":{"uv":[14,9,14.5,11],"texture":"#metal"},"up":{"uv":[3.5,12,4,12.5],"texture":"#metal"},"down":{"uv":[0.5,12,1,12.5],"texture":"#metal"}}},
+    {"name":"Buttons","from":[6.5,7,8.5],"to":[8.25,8,8.5625],"faces":{"north":{"uv":[2.5,12,3,12.5],"texture":"#metal"},"east":{"uv":[2.5,12,3,12.5],"texture":"#metal"},"west":{"uv":[2.5,12,3,12.5],"texture":"#metal"},"south":{"uv":[9,9,12.5,10.5],"texture":"#metal"},"up":{"uv":[3.5,12,4,12.5],"texture":"#metal"},"down":{"uv":[0.5,12,1,12.5],"texture":"#metal"}}}
+  ]
+}

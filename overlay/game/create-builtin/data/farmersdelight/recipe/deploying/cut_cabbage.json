@@ -1,0 +1,13 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    "farmersdelight:cabbage",
+    "#farmersdelight:knives"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:cabbage_leaf",
+      "count": 2
+    }
+  ]
+}

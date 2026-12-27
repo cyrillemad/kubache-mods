@@ -1,0 +1,17 @@
+{
+  "type": "create:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "minecraft:cooked_salmon",
+    "minecraft:sweet_berries",
+    "farmersdelight:cabbage",
+    "farmersdelight:rice",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:grilled_salmon"
+    }
+  ],
+  "processing_time": 200
+}

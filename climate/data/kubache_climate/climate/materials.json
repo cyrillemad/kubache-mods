@@ -1,0 +1,19 @@
+{
+  "materials": [
+    { "tag": "c:glass_blocks", "loss": 1.0 },
+    { "tag": "c:glass_panes", "loss": 1.0 },
+    { "tag": "kubache_climate:glass", "loss": 1.0 },
+    { "tag": "minecraft:wool", "loss": 0.1 },
+    { "tag": "minecraft:wool_slabs", "loss": 0.1 },
+    { "tag": "minecraft:wool_stairs", "loss": 0.1 },
+    { "tag": "minecraft:planks", "loss": 0.3 },
+    { "tag": "minecraft:logs", "loss": 0.3 },
+    { "tag": "minecraft:wooden_slabs", "loss": 0.3 },
+    { "tag": "minecraft:wooden_stairs", "loss": 0.3 },
+    { "tag": "minecraft:wooden_doors", "loss": 0.3 },
+    { "tag": "minecraft:wooden_trapdoors", "loss": 0.3 },
+    { "tag": "kubache_climate:wood", "loss": 0.3 },
+    { "tag": "minecraft:substrate_overworld", "loss": 0.3 },
+    { "tag": "kubache_climate:earth", "loss": 0.3 }
+  ]
+}

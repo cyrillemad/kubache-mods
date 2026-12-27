@@ -1,0 +1,13 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    "minecraft:beef",
+    "#farmersdelight:knives"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:minced_beef",
+      "count": 2
+    }
+  ]
+}

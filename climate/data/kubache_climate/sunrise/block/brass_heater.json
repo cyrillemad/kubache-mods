@@ -1,0 +1,41 @@
+{
+  "template": "minecraft:gray_glazed_terracotta",
+  "item": true,
+  "properties": {
+    "hardness": 3.0,
+    "explosion_resistance": 6.0,
+    "requires_tool": true,
+    "occludes": false,
+    "sounds": "minecraft:iron_block"
+  },
+  "state_properties": {
+    "power": {
+      "type": "enum",
+      "values": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    }
+  },
+  "default_state": {
+    "power": "0"
+  },
+  "state_light": {
+    "properties": [
+      "power"
+    ],
+    "values": {
+      "0": 0
+    },
+    "default": 9
+  }
+}

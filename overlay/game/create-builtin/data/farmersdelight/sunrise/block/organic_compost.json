@@ -1,0 +1,26 @@
+{
+  "template": "minecraft:dirt",
+  "item": false,
+  "block_item": "farmersdelight:organic_compost",
+  "properties": {
+    "random_ticks": true
+  },
+  "state_properties": {
+    "composting": {
+      "type": "enum",
+      "values": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    }
+  },
+  "default_state": {
+    "composting": "0"
+  }
+}

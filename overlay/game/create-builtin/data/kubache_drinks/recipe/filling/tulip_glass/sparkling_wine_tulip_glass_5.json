@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:sparkling_wine_tulip_glass_5",
+    {
+      "type": "neoforge:single",
+      "amount": 100,
+      "fluid": "kubache_drinks:sparkling_wine"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:sparkling_wine_tulip_glass"
+    }
+  ]
+}

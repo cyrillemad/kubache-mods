@@ -1,0 +1,13 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    "create:brass_sheet",
+    "minecraft:written_book"
+  ],
+  "results": [
+    {
+      "id": "kubache_printing:printing_plate"
+    }
+  ],
+  "keep_held_item": true
+}

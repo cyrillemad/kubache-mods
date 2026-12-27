@@ -1,0 +1,13 @@
+{
+  "type": "create:compacting",
+  "ingredients": [
+    "minecraft:melon_slice",
+    "minecraft:melon_slice"
+  ],
+  "results": [
+    {
+      "amount": 500,
+      "id": "kubache_drinks:melon_juice"
+    }
+  ]
+}

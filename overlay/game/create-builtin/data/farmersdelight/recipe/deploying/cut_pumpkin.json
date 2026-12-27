@@ -1,0 +1,13 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    "minecraft:pumpkin",
+    "#farmersdelight:knives"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:pumpkin_slice",
+      "count": 4
+    }
+  ]
+}

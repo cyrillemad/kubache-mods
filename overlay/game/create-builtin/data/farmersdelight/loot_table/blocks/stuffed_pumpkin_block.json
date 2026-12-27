@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "modifier": {
+    "type": "minecraft:explosion_decay"
+  },
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "farmersdelight:stuffed_pumpkin_block"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:stuffed_pumpkin_block",
+        "state": {
+          "servings": "4"
+        }
+      }
+    }
+  ]
+}

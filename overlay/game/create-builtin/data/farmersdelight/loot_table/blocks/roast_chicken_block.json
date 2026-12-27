@@ -1,0 +1,88 @@
+{
+  "type": "minecraft:block",
+  "modifier": {
+    "type": "minecraft:explosion_decay"
+  },
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bowl"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:roast_chicken_block",
+        "state": {
+          "servings": "0"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bowl"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:roast_chicken_block",
+        "state": {
+          "servings": "1"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bowl"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:roast_chicken_block",
+        "state": {
+          "servings": "2"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bowl"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:roast_chicken_block",
+        "state": {
+          "servings": "3"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "farmersdelight:roast_chicken_block"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:roast_chicken_block",
+        "state": {
+          "servings": "4"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "type": "create:crushing",
+  "ingredients": [
+    "minecraft:calcite"
+  ],
+  "processing_time": 250,
+  "results": [
+    {
+      "id": "kubache_drinks:limestone_dust"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    "minecraft:melon",
+    "#farmersdelight:knives"
+  ],
+  "results": [
+    {
+      "id": "minecraft:melon_slice",
+      "count": 9
+    }
+  ]
+}

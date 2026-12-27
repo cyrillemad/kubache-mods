@@ -1,0 +1,14 @@
+[package]
+name = "slim-title"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Kubache's title screen (Play, Options, Quit) and player list with server stats"
+
+[lib]
+name = "slim_title"
+path = "src/lib.rs"
+
+[dependencies]
+mod-api = { package = "sunrise-mod-api", path = ".sunrise/sdk/api/crates/sunrise-mod-api" }

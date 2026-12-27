@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "kubache_climate:item/thermometer"
+  }
+}

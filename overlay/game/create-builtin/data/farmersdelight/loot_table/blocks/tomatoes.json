@@ -1,0 +1,49 @@
+{
+  "type": "minecraft:block",
+  "modifier": {
+    "type": "minecraft:explosion_decay"
+  },
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "farmersdelight:tomato_seeds"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "farmersdelight:tomato"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:tomatoes",
+        "state": {
+          "age": "7"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "farmersdelight:tomato_seeds"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:tomatoes",
+        "state": {
+          "age": "7"
+        }
+      }
+    }
+  ]
+}

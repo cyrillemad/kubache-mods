@@ -1,0 +1,22 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_printing:sheet_impression",
+    {
+      "type": "neoforge:single",
+      "amount": 5,
+      "fluid": "kubache_printing:ink"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:written_book",
+      "components": {
+        "minecraft:item_model": "kubache_printing:writing_sheet",
+        "minecraft:custom_data": {
+          "kubache_printing:sheet": 1
+        }
+      }
+    }
+  ]
+}

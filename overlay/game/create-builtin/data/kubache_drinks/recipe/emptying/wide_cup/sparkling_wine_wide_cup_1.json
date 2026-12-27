@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:sparkling_wine_wide_cup_1"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:wide_cup"
+    },
+    {
+      "amount": 50,
+      "id": "kubache_drinks:sparkling_wine"
+    }
+  ]
+}

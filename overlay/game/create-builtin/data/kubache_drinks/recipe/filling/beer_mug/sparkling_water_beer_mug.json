@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:beer_mug",
+    {
+      "type": "neoforge:single",
+      "amount": 500,
+      "fluid": "kubache_drinks:sparkling_water"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:sparkling_water_beer_mug"
+    }
+  ]
+}

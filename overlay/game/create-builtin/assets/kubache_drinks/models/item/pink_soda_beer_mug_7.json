@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "kubache_drinks:item/pink_soda_beer_mug_7"
+  }
+}

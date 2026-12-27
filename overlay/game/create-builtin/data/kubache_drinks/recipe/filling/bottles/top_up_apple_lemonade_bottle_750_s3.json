@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:apple_lemonade_bottle_750_s3",
+    {
+      "type": "neoforge:single",
+      "amount": 600,
+      "fluid": "kubache_drinks:apple_lemonade"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:apple_lemonade_bottle_750"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:apple_juice_bottle_250_s1"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:bottle_250"
+    },
+    {
+      "amount": 50,
+      "id": "kubache_drinks:apple_juice"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "farmersdelight:raw_pasta",
+    "minecraft:egg",
+    "minecraft:carrot",
+    "minecraft:chicken",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:noodle_soup"
+    }
+  ],
+  "processing_time": 200
+}

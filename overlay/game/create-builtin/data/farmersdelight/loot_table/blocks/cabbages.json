@@ -1,0 +1,49 @@
+{
+  "type": "minecraft:block",
+  "modifier": {
+    "type": "minecraft:explosion_decay"
+  },
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "farmersdelight:cabbage_seeds"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "farmersdelight:cabbage"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:cabbages",
+        "state": {
+          "age": "7"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "farmersdelight:cabbage_seeds"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:cabbages",
+        "state": {
+          "age": "7"
+        }
+      }
+    }
+  ]
+}

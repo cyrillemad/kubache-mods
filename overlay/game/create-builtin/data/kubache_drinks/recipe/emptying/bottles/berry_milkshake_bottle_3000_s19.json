@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:berry_milkshake_bottle_3000_s19"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:bottle_3000"
+    },
+    {
+      "amount": 950,
+      "id": "kubache_drinks:berry_milkshake"
+    }
+  ]
+}

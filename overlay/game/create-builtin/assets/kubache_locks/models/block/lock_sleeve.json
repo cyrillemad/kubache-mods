@@ -1,0 +1,18 @@
+{
+  "textures": {"metal":"kubache_locks:block/hardware","particle":"#metal"},
+  "elements": [
+    {
+      "name":"Sleeve",
+      "from":[7.005,7.005,4.99],
+      "to":[8.995,8.995,8.01],
+      "faces":{
+        "north":{"uv":[1.5,12,2,12.5],"texture":"#metal"},
+        "south":{"uv":[1.5,12,2,12.5],"texture":"#metal"},
+        "east":{"uv":[1,12,1.5,12.5],"texture":"#metal"},
+        "west":{"uv":[1,12,1.5,12.5],"texture":"#metal"},
+        "up":{"uv":[2,12,2.5,12.5],"texture":"#metal"},
+        "down":{"uv":[0.5,12,1,12.5],"texture":"#metal"}
+      }
+    }
+  ]
+}

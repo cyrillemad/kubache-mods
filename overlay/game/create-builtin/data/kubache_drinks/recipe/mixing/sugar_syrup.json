@@ -1,0 +1,19 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    "minecraft:sugar",
+    "minecraft:sugar",
+    {
+      "type": "neoforge:single",
+      "amount": 250,
+      "fluid": "minecraft:water"
+    }
+  ],
+  "heat_requirement": "heated",
+  "results": [
+    {
+      "amount": 250,
+      "id": "kubache_drinks:sugar_syrup"
+    }
+  ]
+}

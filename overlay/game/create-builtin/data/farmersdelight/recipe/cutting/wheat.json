@@ -1,0 +1,12 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:wheat"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:straw",
+      "count": 1
+    }
+  ]
+}

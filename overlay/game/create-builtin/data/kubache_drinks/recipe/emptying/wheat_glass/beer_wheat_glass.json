@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:beer_wheat_glass"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:wheat_glass"
+    },
+    {
+      "amount": 400,
+      "id": "kubache_drinks:beer"
+    }
+  ]
+}

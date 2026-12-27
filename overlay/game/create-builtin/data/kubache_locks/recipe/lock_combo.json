@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "CSC",
+    "IAI"
+  ],
+  "key": {
+    "C": "create:cogwheel",
+    "S": "create:shaft",
+    "I": "create:iron_sheet",
+    "A": "create:andesite_alloy"
+  },
+  "result": {
+    "id": "kubache_locks:lock_combo",
+    "count": 1
+  }
+}

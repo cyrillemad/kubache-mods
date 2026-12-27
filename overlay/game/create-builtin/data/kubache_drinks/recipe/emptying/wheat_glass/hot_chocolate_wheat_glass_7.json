@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:hot_chocolate_wheat_glass_7"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:wheat_glass"
+    },
+    {
+      "amount": 350,
+      "id": "kubache_drinks:hot_chocolate"
+    }
+  ]
+}

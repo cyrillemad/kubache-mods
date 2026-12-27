@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " V ",
+    "S S",
+    " S "
+  ],
+  "key": {
+    "V": "minecraft:iron_nugget",
+    "S": "create:copper_sheet"
+  },
+  "result": {
+    "id": "kubache_drinks:small_cylinder",
+    "count": 1
+  }
+}

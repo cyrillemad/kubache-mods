@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:bottle_3000",
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "kubache_drinks:sparkling_wine"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:sparkling_wine_bottle_3000_1"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+[package]
+name = "create"
+version = "6.0.11-0.2.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "create-sunrise compiled from its vendored sources as a statically linked built-in mod"
+
+# The crate root is the vendored's own lib.rs, unchanged: its `mod glue;` and `mod platform;`
+# resolve next to it. Only the mod API comes from core/ instead of a downloaded SDK.
+[lib]
+path = "../../mods/create-sunrise/create/src/lib.rs"
+
+[features]
+default = ["kubache"]
+kubache = ["dep:getrandom"]
+
+[dependencies.getrandom]
+version = "0.2"
+optional = true
+
+[dependencies]
+toml = "1.1"
+mod-api = { package = "sunrise-mod-api", path = "../../core/crates/sunrise-mod-api" }
+create-engine = { path = "../../mods/create-sunrise/create/src/engine" }
+# The new factory core (belt lines, journal, ledger), no engine or game types.
+factory = { path = "../../mods/create-sunrise/create/src/factory" }
+log = "0.4"
+
+[dev-dependencies]
+mod-api = { package = "sunrise-mod-api", path = "../../core/crates/sunrise-mod-api", features = ["testing"] }

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:glass",
+    "R": "minecraft:redstone",
+    "C": "#c:ingots/copper"
+  },
+  "pattern": [
+    " G ",
+    " R ",
+    " C "
+  ],
+  "result": {
+    "id": "kubache_climate:thermometer"
+  }
+}

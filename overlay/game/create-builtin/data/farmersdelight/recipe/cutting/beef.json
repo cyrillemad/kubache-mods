@@ -1,0 +1,12 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:beef"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:minced_beef",
+      "count": 2
+    }
+  ]
+}

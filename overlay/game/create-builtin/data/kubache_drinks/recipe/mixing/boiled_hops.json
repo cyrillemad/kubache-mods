@@ -1,0 +1,17 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    "kubache_drinks:hops",
+    {
+      "type": "neoforge:single",
+      "amount": 250,
+      "fluid": "minecraft:water"
+    }
+  ],
+  "heat_requirement": "heated",
+  "results": [
+    {
+      "id": "kubache_drinks:boiled_hops"
+    }
+  ]
+}

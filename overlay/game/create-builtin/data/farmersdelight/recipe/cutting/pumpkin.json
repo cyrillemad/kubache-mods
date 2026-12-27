@@ -1,0 +1,12 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:pumpkin"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:pumpkin_slice",
+      "count": 4
+    }
+  ]
+}

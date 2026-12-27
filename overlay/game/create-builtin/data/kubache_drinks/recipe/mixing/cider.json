@@ -1,0 +1,22 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    "kubache_drinks:brewer_yeast",
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "kubache_drinks:apple_juice"
+    }
+  ],
+  "processing_time": 400,
+  "results": [
+    {
+      "amount": 1000,
+      "id": "kubache_drinks:cider"
+    },
+    {
+      "amount": 100,
+      "id": "kubache_drinks:carbon_dioxide"
+    }
+  ]
+}

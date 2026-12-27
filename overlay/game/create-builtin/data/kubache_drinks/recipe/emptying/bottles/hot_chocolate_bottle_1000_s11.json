@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:hot_chocolate_bottle_1000_s11"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:bottle_1000"
+    },
+    {
+      "amount": 550,
+      "id": "kubache_drinks:hot_chocolate"
+    }
+  ]
+}

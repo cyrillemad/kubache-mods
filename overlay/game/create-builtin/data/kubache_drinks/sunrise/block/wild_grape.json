@@ -1,0 +1,5 @@
+{
+  "template": "minecraft:dandelion",
+  "item": false,
+  "block_item": "kubache_drinks:grape_seeds"
+}

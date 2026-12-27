@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:pink_soda_glass_3",
+    {
+      "type": "neoforge:single",
+      "amount": 100,
+      "fluid": "kubache_drinks:pink_soda"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:pink_soda_glass"
+    }
+  ]
+}

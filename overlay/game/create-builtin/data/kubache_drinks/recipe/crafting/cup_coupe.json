@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "P P",
+    " G "
+  ],
+  "key": {
+    "P": "minecraft:glass_pane",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "kubache_drinks:cup_coupe",
+    "count": 1
+  }
+}

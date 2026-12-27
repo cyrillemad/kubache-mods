@@ -1,0 +1,18 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "minecraft:pumpkin",
+    "farmersdelight:rice",
+    "farmersdelight:onion",
+    "minecraft:brown_mushroom",
+    "minecraft:sweet_berries",
+    "minecraft:carrot"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:stuffed_pumpkin_block"
+    }
+  ],
+  "processing_time": 400
+}

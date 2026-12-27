@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_printing:book_impression",
+    {
+      "type": "neoforge:single",
+      "amount": 5,
+      "fluid": "kubache_printing:ink"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:written_book"
+    }
+  ]
+}

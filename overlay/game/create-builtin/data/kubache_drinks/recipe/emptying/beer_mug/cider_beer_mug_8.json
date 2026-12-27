@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:cider_beer_mug_8"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:beer_mug"
+    },
+    {
+      "amount": 400,
+      "id": "kubache_drinks:cider"
+    }
+  ]
+}

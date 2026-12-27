@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:apple_juice_wheat_glass_4",
+    {
+      "type": "neoforge:single",
+      "amount": 200,
+      "fluid": "kubache_drinks:apple_juice"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:apple_juice_wheat_glass"
+    }
+  ]
+}

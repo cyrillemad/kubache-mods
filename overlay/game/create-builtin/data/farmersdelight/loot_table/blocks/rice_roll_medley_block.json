@@ -1,0 +1,152 @@
+{
+  "type": "minecraft:block",
+  "modifier": {
+    "type": "minecraft:explosion_decay"
+  },
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bowl"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:rice_roll_medley_block",
+        "state": {
+          "servings": "0"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bowl"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:rice_roll_medley_block",
+        "state": {
+          "servings": "1"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bowl"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:rice_roll_medley_block",
+        "state": {
+          "servings": "2"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bowl"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:rice_roll_medley_block",
+        "state": {
+          "servings": "3"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bowl"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:rice_roll_medley_block",
+        "state": {
+          "servings": "4"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bowl"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:rice_roll_medley_block",
+        "state": {
+          "servings": "5"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bowl"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:rice_roll_medley_block",
+        "state": {
+          "servings": "6"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bowl"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:rice_roll_medley_block",
+        "state": {
+          "servings": "7"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "farmersdelight:rice_roll_medley_block"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "farmersdelight:rice_roll_medley_block",
+        "state": {
+          "servings": "8"
+        }
+      }
+    }
+  ]
+}

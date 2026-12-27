@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:berry_mors_bottle_3000_s12"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:bottle_3000"
+    },
+    {
+      "amount": 600,
+      "id": "kubache_drinks:berry_mors"
+    }
+  ]
+}

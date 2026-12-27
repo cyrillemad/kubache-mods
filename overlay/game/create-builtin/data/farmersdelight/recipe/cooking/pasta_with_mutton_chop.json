@@ -1,0 +1,16 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "farmersdelight:raw_pasta",
+    "farmersdelight:tomato",
+    "minecraft:cooked_mutton",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:pasta_with_mutton_chop"
+    }
+  ],
+  "processing_time": 200
+}

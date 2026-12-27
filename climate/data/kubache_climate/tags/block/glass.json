@@ -1,0 +1,7 @@
+{
+  "values": [
+    { "id": "#create:connected_glass", "required": false },
+    { "id": "create:framed_glass_door", "required": false },
+    { "id": "create:framed_glass_trapdoor", "required": false }
+  ]
+}

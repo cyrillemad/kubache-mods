@@ -1,0 +1,12 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:melon"
+  ],
+  "results": [
+    {
+      "id": "minecraft:melon_slice",
+      "count": 9
+    }
+  ]
+}

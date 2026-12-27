@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:mead_bottle_3000_s48",
+    {
+      "type": "neoforge:single",
+      "amount": 600,
+      "fluid": "kubache_drinks:mead"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:mead_bottle_3000"
+    }
+  ]
+}

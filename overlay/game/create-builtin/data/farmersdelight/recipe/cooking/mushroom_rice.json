@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "farmersdelight:rice",
+    "minecraft:brown_mushroom",
+    "minecraft:red_mushroom",
+    "farmersdelight:onion",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:mushroom_rice"
+    }
+  ],
+  "processing_time": 200
+}

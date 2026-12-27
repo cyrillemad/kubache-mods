@@ -1,0 +1,13 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    "farmersdelight:kelp_roll",
+    "#farmersdelight:knives"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:kelp_roll_slice",
+      "count": 3
+    }
+  ]
+}

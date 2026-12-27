@@ -1,0 +1,21 @@
+{
+  "slim_title.menu.play": "Play",
+  "slim_title.tab.stats": "TPS %s · MSPT %s · up %s · %s/%s players",
+  "slim_title.tab.uptime": "%sh %sm",
+  "slim_title.tab.you": "Online: %s · your ping: %s",
+  "slim_title.tab.ms": "%s ms",
+  "slim_title.tab.more": "and %s more",
+  "slim_title.report.title": "Report a bug",
+  "slim_title.report.prompt": "What happened, and what were you doing just before?",
+  "slim_title.report.hint": "Describe the bug…",
+  "slim_title.report.attached": "Sent with it: your nick, the server, the build, OS and graphics card, the end of the game log.",
+  "slim_title.report.send": "Send",
+  "slim_title.report.close": "Close",
+  "slim_title.report.sending": "Sending…",
+  "slim_title.report.sent": "Sent. Report number: %s",
+  "slim_title.report.unavailable": "Sending is unavailable in this build.",
+  "slim_title.report.rate_limited": "Too many reports. Try again in %s min.",
+  "slim_title.report.unreachable": "The server is not answering. Try again later.",
+  "slim_title.report.failed": "Not sent. Try again later.",
+  "slim_title.report.empty": "Write what happened first."
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "m",
+    "s"
+  ],
+  "key": {
+    "m": "minecraft:diamond",
+    "s": "minecraft:stick"
+  },
+  "result": {
+    "id": "farmersdelight:diamond_knife",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "G G",
+    "P P",
+    " G "
+  ],
+  "key": {
+    "P": "minecraft:glass_pane",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "kubache_drinks:wheat_glass",
+    "count": 1
+  }
+}

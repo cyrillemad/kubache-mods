@@ -1,0 +1,15 @@
+id = "slim_title"
+name = "Slim Title"
+version = "0.1.0"
+description = "Kubache's title screen (Play, Options, Quit) and player list with server stats"
+authors = ["kubache"]
+license = "MIT"
+
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
+
+[native]
+game = "26.3"
+sunrise = "42f15c9c9c159ecd8a6e9beaddbd78b0788d51f2"
+mixins = "42f15c9c9c159ecd8a6e9beaddbd78b0788d51f2"

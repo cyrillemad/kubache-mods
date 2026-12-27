@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:wine_bottle_1000_s7"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:bottle_1000"
+    },
+    {
+      "amount": 350,
+      "id": "kubache_drinks:wine"
+    }
+  ]
+}

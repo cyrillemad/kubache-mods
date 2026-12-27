@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:wide_cup",
+    {
+      "type": "neoforge:single",
+      "amount": 200,
+      "fluid": "kubache_drinks:hot_chocolate"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:hot_chocolate_wide_cup"
+    }
+  ]
+}

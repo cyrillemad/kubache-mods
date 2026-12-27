@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:melon_juice_beer_mug_7"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:beer_mug"
+    },
+    {
+      "amount": 350,
+      "id": "kubache_drinks:melon_juice"
+    }
+  ]
+}

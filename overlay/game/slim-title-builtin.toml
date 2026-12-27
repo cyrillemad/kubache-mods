@@ -1,0 +1,11 @@
+id = "slim_title"
+name = "Slim Title"
+version = "0.1.0"
+description = "Kubache's title screen (Play, Options, Quit) and player list with server stats"
+authors = ["kubache"]
+license = "MIT"
+api = "0.2"
+# Built into kubache.exe only with `--features slim-title` (game/src/main.rs).
+builtin = true
+# Both: the server half puts its TPS, MSPT and uptime in the player list's header and footer.
+side = "both"

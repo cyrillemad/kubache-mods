@@ -1,0 +1,21 @@
+{
+  "slim_title.menu.play": "Играть",
+  "slim_title.tab.stats": "TPS %s · MSPT %s · работает %s · игроков %s из %s",
+  "slim_title.tab.uptime": "%s ч %s мин",
+  "slim_title.tab.you": "Онлайн: %s · ваш пинг: %s",
+  "slim_title.tab.ms": "%s мс",
+  "slim_title.tab.more": "и ещё %s",
+  "slim_title.report.title": "Сообщить об ошибке",
+  "slim_title.report.prompt": "Что случилось и что вы делали перед этим?",
+  "slim_title.report.hint": "Опишите ошибку…",
+  "slim_title.report.attached": "Вместе с текстом уйдут ник, сервер, номер сборки, система и видеокарта, конец журнала игры.",
+  "slim_title.report.send": "Отправить",
+  "slim_title.report.close": "Закрыть",
+  "slim_title.report.sending": "Отправка…",
+  "slim_title.report.sent": "Отправлено. Номер отчёта: %s",
+  "slim_title.report.unavailable": "Отправка недоступна в этой сборке.",
+  "slim_title.report.rate_limited": "Слишком много отчётов. Попробуйте через %s мин.",
+  "slim_title.report.unreachable": "Сервер не отвечает. Попробуйте позже.",
+  "slim_title.report.failed": "Не отправлено. Попробуйте позже.",
+  "slim_title.report.empty": "Сначала напишите, что случилось."
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_thermometer": {
+      "conditions": {
+        "items": [
+          {
+            "items": "kubache_climate:thermometer"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "kubache_climate:temperature_sensor"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_thermometer"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "kubache_climate:temperature_sensor"
+    ]
+  }
+}

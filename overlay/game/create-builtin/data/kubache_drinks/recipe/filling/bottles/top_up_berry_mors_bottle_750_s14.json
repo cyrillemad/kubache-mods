@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:berry_mors_bottle_750_s14",
+    {
+      "type": "neoforge:single",
+      "amount": 50,
+      "fluid": "kubache_drinks:berry_mors"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:berry_mors_bottle_750"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "values": [
+    "#c:glass_panes",
+    "#minecraft:slabs",
+    "#minecraft:stairs",
+    { "id": "#create:connected_glass", "required": false },
+    { "id": "createdieselgenerators:asphalt_slab", "required": false },
+    { "id": "createdieselgenerators:asphalt_stairs", "required": false },
+    "minecraft:farmland",
+    "minecraft:dirt_path",
+    "minecraft:mud",
+    "minecraft:soul_sand",
+    { "id": "farmersdelight:rich_soil_farmland", "required": false }
+  ]
+}

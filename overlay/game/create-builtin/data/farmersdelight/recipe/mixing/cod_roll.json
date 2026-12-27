@@ -1,0 +1,15 @@
+{
+  "type": "create:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "farmersdelight:rice",
+    "minecraft:cod",
+    "minecraft:dried_kelp"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:cod_roll"
+    }
+  ],
+  "processing_time": 200
+}

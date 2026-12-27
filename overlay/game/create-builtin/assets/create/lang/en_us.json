@@ -1,0 +1,7 @@
+{
+  "create.ponder.kubache_clipboard.header": "Writing and displaying clipboard notes",
+  "create.ponder.kubache_clipboard.text_1": "Right-click with a clipboard to edit your notes. Enter adds another entry.",
+  "create.ponder.kubache_clipboard.text_2": "Close the editor to save the page. A check mark tracks a finished task.",
+  "create.ponder.kubache_clipboard.text_3": "Right-click a powered board with the clipboard to copy the open page from that line.",
+  "create.ponder.kubache_clipboard.text_4": "Sneak and right-click a surface to place the clipboard for others to read."
+}

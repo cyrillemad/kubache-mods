@@ -1,0 +1,11 @@
+[package]
+name = "climate-rules"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Kubache's climate rules as plain Rust, no game types"
+
+[dependencies]
+serde_json = "1"
+toml = "1.1"

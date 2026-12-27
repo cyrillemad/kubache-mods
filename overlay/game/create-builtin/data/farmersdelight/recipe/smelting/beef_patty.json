@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "farmersdelight:minced_beef",
+  "result": {
+    "id": "farmersdelight:beef_patty",
+    "count": 1
+  },
+  "cookingtime": 200,
+  "experience": 0.35
+}

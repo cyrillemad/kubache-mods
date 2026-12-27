@@ -1,0 +1,49 @@
+{
+  "type": "minecraft:block",
+  "modifier": {
+    "type": "minecraft:explosion_decay"
+  },
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "kubache_drinks:hops_seeds"
+        }
+      ]
+    },
+    {
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "kubache_drinks:hops_crop",
+        "state": {
+          "age": "7"
+        }
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "kubache_drinks:hops"
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "kubache_drinks:hops_crop",
+        "state": {
+          "age": "7"
+        }
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "kubache_drinks:hops_seeds"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

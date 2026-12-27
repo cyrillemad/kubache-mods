@@ -1,0 +1,13 @@
+{
+  "item.kubache_printing.printing_plate": "Printing Plate",
+  "item.kubache_printing.book_impression": "Book Impression",
+  "item.kubache_printing.sheet_impression": "Sheet Impression",
+  "item.kubache_printing.writing_sheet": "Writing Sheet",
+  "fluid.kubache_printing.ink": "Printing Ink",
+  "block.kubache_printing.ink": "Printing Ink",
+  "item.kubache_printing.ink_bucket": "Printing Ink Bucket",
+  "kubache.browser.master_kept": "Keeps the signed original",
+  "kubache.browser.book_plate": "Book plate · 128 impressions",
+  "kubache.browser.sheet_plate": "Sheet plate · 128 impressions",
+  "kubache.browser.ink_per_page": "5 mB of ink per page"
+}

@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "minecraft:carrot",
+    "minecraft:potato",
+    "minecraft:beetroot",
+    "farmersdelight:cabbage_leaf",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:vegetable_soup"
+    }
+  ],
+  "processing_time": 200
+}

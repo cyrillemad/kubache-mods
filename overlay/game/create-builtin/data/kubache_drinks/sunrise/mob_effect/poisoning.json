@@ -1,0 +1,18 @@
+{
+  "category": "harmful",
+  "color": 11592269,
+  "attribute_modifiers": [
+    {
+      "attribute": "minecraft:movement_speed",
+      "id": "kubache_drinks:effect/movement_speed",
+      "amount": -0.3,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "attribute": "minecraft:attack_damage",
+      "id": "kubache_drinks:effect/attack_damage",
+      "amount": -8.0,
+      "operation": "add_value"
+    }
+  ]
+}

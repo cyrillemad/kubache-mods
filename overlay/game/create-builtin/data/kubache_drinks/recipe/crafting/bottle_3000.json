@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " L ",
+    "CLC",
+    " L "
+  ],
+  "key": {
+    "L": "kubache_drinks:bottle_1000",
+    "C": "create:copper_sheet"
+  },
+  "result": {
+    "id": "kubache_drinks:bottle_3000",
+    "count": 1
+  }
+}

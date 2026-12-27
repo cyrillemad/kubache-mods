@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "create:copper_casing",
+    "T": "create:fluid_tank",
+    "S": "minecraft:copper_ingot",
+    "P": "create:fluid_pipe",
+    "B": "minecraft:iron_bars"
+  },
+  "pattern": [
+    "CTC",
+    "SPS",
+    "CBC"
+  ],
+  "result": {
+    "id": "kubache_climate:copper_heater"
+  }
+}

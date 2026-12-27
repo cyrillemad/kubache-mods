@@ -1,0 +1,55 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": "create:iron_sheet",
+  "transitional_item": {
+    "id": "kubache_locks:incomplete_card",
+    "count": 1
+  },
+  "loops": 1,
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        "kubache_locks:incomplete_card",
+        "minecraft:redstone"
+      ],
+      "results": [
+        {
+          "id": "kubache_locks:incomplete_card",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        "kubache_locks:incomplete_card",
+        "create:rose_quartz"
+      ],
+      "results": [
+        {
+          "id": "kubache_locks:incomplete_card",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        "kubache_locks:incomplete_card"
+      ],
+      "results": [
+        {
+          "id": "kubache_locks:incomplete_card",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_locks:card_blank",
+      "count": 4
+    }
+  ]
+}

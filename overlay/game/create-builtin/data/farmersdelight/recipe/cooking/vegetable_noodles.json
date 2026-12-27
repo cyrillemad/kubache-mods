@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "farmersdelight:raw_pasta",
+    "minecraft:carrot",
+    "farmersdelight:cabbage_leaf",
+    "minecraft:brown_mushroom",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:vegetable_noodles"
+    }
+  ],
+  "processing_time": 200
+}

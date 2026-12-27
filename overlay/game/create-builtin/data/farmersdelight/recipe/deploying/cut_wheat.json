@@ -1,0 +1,13 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    "minecraft:wheat",
+    "#farmersdelight:knives"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:straw",
+      "count": 1
+    }
+  ]
+}

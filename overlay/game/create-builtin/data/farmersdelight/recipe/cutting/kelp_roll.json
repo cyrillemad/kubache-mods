@@ -1,0 +1,12 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "farmersdelight:kelp_roll"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:kelp_roll_slice",
+      "count": 3
+    }
+  ]
+}

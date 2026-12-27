@@ -1,0 +1,12 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    "minecraft:paper",
+    "kubache_printing:printing_plate"
+  ],
+  "results": [
+    {
+      "id": "kubache_printing:sheet_impression"
+    }
+  ]
+}

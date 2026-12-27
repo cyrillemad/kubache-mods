@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:sparkling_wine_wheat_glass_6",
+    {
+      "type": "neoforge:single",
+      "amount": 100,
+      "fluid": "kubache_drinks:sparkling_wine"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:sparkling_wine_wheat_glass"
+    }
+  ]
+}

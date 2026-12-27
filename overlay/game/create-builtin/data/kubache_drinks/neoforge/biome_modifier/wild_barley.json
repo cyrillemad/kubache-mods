@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_features",
+  "step": "vegetal_decoration",
+  "features": "kubache_drinks:wild_barley",
+  "biomes": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:meadow"
+  ]
+}

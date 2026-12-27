@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "kubache_drinks:grapes"
+  ],
+  "result": {
+    "id": "kubache_drinks:grape_seeds",
+    "count": 2
+  }
+}

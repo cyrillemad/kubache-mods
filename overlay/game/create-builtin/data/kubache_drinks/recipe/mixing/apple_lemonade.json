@@ -1,0 +1,22 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    "minecraft:sugar",
+    {
+      "type": "neoforge:single",
+      "amount": 500,
+      "fluid": "kubache_drinks:sparkling_water"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 500,
+      "fluid": "kubache_drinks:apple_juice"
+    }
+  ],
+  "results": [
+    {
+      "amount": 1000,
+      "id": "kubache_drinks:apple_lemonade"
+    }
+  ]
+}

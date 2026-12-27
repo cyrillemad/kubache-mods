@@ -1,0 +1,12 @@
+{
+  "type": "create:milling",
+  "ingredients": [
+    "kubache_drinks:malt"
+  ],
+  "processing_time": 100,
+  "results": [
+    {
+      "id": "kubache_drinks:crushed_malt"
+    }
+  ]
+}

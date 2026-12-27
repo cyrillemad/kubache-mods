@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:boiled_water_bottle_500_s4"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:bottle_500"
+    },
+    {
+      "amount": 200,
+      "id": "kubache_drinks:boiled_water"
+    }
+  ]
+}

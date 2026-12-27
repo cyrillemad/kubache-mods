@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:wine_ceramic_mug_4",
+    {
+      "type": "neoforge:single",
+      "amount": 100,
+      "fluid": "kubache_drinks:wine"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:wine_ceramic_mug"
+    }
+  ]
+}

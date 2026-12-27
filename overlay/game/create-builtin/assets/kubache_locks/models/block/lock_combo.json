@@ -1,0 +1,11 @@
+{
+  "textures": {"metal":"kubache_locks:block/hardware","particle":"#metal"},
+  "elements": [
+    {"name":"Mount","from":[6.1875,6.1875,8],"to":[9.8125,9.8125,8.125],"faces":{"north":{"uv":[1.5,12,2,12.5],"texture":"#metal"},"east":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"west":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"south":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"up":{"uv":[2,12,2.5,12.5],"texture":"#metal"},"down":{"uv":[0.5,12,1,12.5],"texture":"#metal"}}},
+    {"name":"Case","from":[6,6,8.0625],"to":[10,10,8.5],"faces":{"north":{"uv":[5.5,12,6,12.5],"texture":"#metal"},"east":{"uv":[6,12,6.5,12.5],"texture":"#metal"},"west":{"uv":[6,12,6.5,12.5],"texture":"#metal"},"south":{"uv":[8,0,16,6],"texture":"#metal"},"up":{"uv":[7.5,12,8,12.5],"texture":"#metal"},"down":{"uv":[5,12,5.5,12.5],"texture":"#metal"}}},
+    {"name":"Dial rim","from":[7.0625,6.75,8.5],"to":[8.9375,9.25,8.625],"faces":{"north":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"east":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"west":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"south":{"uv":[10.5,1,13.5,5],"texture":"#metal"},"up":{"uv":[2.5,12,3,12.5],"texture":"#metal"},"down":{"uv":[0.5,12,1,12.5],"texture":"#metal"}}},
+    {"name":"Dial left","from":[6.75,7.0625,8.5],"to":[7.0625,8.9375,8.625],"faces":{"north":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"east":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"west":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"south":{"uv":[10,1.5,10.5,4.5],"texture":"#metal"},"up":{"uv":[3,12,3.5,12.5],"texture":"#metal"},"down":{"uv":[0.5,12,1,12.5],"texture":"#metal"}}},
+    {"name":"Dial right","from":[8.9375,7.0625,8.5],"to":[9.25,8.9375,8.625],"faces":{"north":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"east":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"west":{"uv":[1,12,1.5,12.5],"texture":"#metal"},"south":{"uv":[13.5,1.5,14,4.5],"texture":"#metal"},"up":{"uv":[3,12,3.5,12.5],"texture":"#metal"},"down":{"uv":[0.5,12,1,12.5],"texture":"#metal"}}},
+    {"name":"Grip","from":[7.375,7.375,8.625],"to":[8.625,8.625,8.75],"faces":{"north":{"uv":[2,12,2.5,12.5],"texture":"#metal"},"east":{"uv":[2,12,2.5,12.5],"texture":"#metal"},"west":{"uv":[2,12,2.5,12.5],"texture":"#metal"},"south":{"uv":[11,2,13,4],"texture":"#metal"},"up":{"uv":[4,12,4.5,12.5],"texture":"#metal"},"down":{"uv":[1.5,12,2,12.5],"texture":"#metal"}}}
+  ]
+}

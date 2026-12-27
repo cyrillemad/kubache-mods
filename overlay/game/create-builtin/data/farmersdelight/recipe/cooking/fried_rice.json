@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "farmersdelight:rice",
+    "minecraft:egg",
+    "minecraft:carrot",
+    "farmersdelight:onion",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:fried_rice"
+    }
+  ],
+  "processing_time": 200
+}

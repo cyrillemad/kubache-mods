@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "farmersdelight:tomato_seeds",
+    "farmersdelight:rope"
+  ],
+  "result": {
+    "id": "farmersdelight:trellised_tomato_seeds",
+    "count": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "m",
+    "s"
+  ],
+  "key": {
+    "m": "minecraft:gold_ingot",
+    "s": "minecraft:stick"
+  },
+  "result": {
+    "id": "farmersdelight:golden_knife",
+    "count": 1
+  }
+}

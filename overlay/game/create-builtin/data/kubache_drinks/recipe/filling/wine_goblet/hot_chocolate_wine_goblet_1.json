@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:hot_chocolate_wine_goblet_1",
+    {
+      "type": "neoforge:single",
+      "amount": 100,
+      "fluid": "kubache_drinks:hot_chocolate"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:hot_chocolate_wine_goblet"
+    }
+  ]
+}

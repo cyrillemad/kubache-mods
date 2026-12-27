@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:boiled_water_bottle_1000_s8",
+    {
+      "type": "neoforge:single",
+      "amount": 600,
+      "fluid": "kubache_drinks:boiled_water"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:boiled_water_bottle_1000"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " V ",
+    "S S",
+    " S "
+  ],
+  "key": {
+    "V": "minecraft:iron_nugget",
+    "S": "create:brass_sheet"
+  },
+  "result": {
+    "id": "kubache_drinks:large_cylinder",
+    "count": 1
+  }
+}

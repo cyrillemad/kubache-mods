@@ -1,0 +1,20 @@
+{
+  "item.farmersdelight.trellised_tomato_seeds": "Tomato Seeds on Rope",
+  "kubache.feast.bowl": "Hold an empty bowl",
+  "kubache.browser.fd_serving": "Serving a feast",
+  "kubache.browser.fd_cooking": "Cooking pot",
+  "kubache.browser.fd_frying": "Stove",
+  "kubache.browser.fd_cutting": "Cutting board",
+  "kubache.kitchen.bowl": "Insert a bowl",
+  "kubache.kitchen.heat": "Heat from below",
+  "kubache.kitchen.full": "Take the meal",
+  "kubache.kitchen.ready": "Ready to serve",
+  "kubache.kitchen.cooking": "Cooking",
+  "kubache.kitchen.empty": "Up to 6 ingredients",
+  "effect.farmersdelight.comfort": "Comfort",
+  "effect.farmersdelight.nourishment": "Nourishment",
+  "effect.farmersdelight.comfort.heal": "Heals half a heart every 4 s without saturation.",
+  "effect.farmersdelight.comfort.pause": "Pauses during Regeneration.",
+  "effect.farmersdelight.nourishment.save": "Prevents hunger loss except during fast healing.",
+  "effect.farmersdelight.nourishment.eat": "You can eat even when full."
+}

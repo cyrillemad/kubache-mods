@@ -1,0 +1,15 @@
+{
+  "type": "create:compacting",
+  "ingredients": [
+    "kubache_drinks:grape_pulp"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:grape_pomace"
+    },
+    {
+      "amount": 500,
+      "id": "kubache_drinks:grape_juice"
+    }
+  ]
+}

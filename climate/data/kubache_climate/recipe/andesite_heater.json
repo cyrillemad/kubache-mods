@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "create:andesite_casing",
+    "T": "create:fluid_tank",
+    "S": "create:andesite_alloy",
+    "P": "create:fluid_pipe",
+    "B": "minecraft:iron_bars"
+  },
+  "pattern": [
+    "CTC",
+    "SPS",
+    "CBC"
+  ],
+  "result": {
+    "id": "kubache_climate:andesite_heater"
+  }
+}

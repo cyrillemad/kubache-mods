@@ -1,0 +1,12 @@
+{
+  "type": "create:milling",
+  "ingredients": [
+    "create:limestone"
+  ],
+  "processing_time": 250,
+  "results": [
+    {
+      "id": "kubache_drinks:limestone_dust"
+    }
+  ]
+}

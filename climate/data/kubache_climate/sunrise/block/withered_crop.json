@@ -1,0 +1,30 @@
+{
+  "template": "minecraft:dead_bush",
+  "item": false,
+  "state_properties": {
+    "crop": {
+      "type": "enum",
+      "values": [
+        "wheat",
+        "barley",
+        "carrots",
+        "potatoes",
+        "beetroots",
+        "cabbages",
+        "onions",
+        "tomatoes",
+        "rice",
+        "melon_stem",
+        "pumpkin_stem",
+        "grape",
+        "hops",
+        "torchflower",
+        "pitcher",
+        "other"
+      ]
+    }
+  },
+  "default_state": {
+    "crop": "other"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:cider_wine_goblet_2"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:wine_goblet"
+    },
+    {
+      "amount": 100,
+      "id": "kubache_drinks:cider"
+    }
+  ]
+}

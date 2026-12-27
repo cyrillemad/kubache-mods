@@ -1,0 +1,15 @@
+{
+  "type": "create:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "farmersdelight:rice",
+    "minecraft:salmon",
+    "minecraft:dried_kelp"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:salmon_roll"
+    }
+  ],
+  "processing_time": 200
+}

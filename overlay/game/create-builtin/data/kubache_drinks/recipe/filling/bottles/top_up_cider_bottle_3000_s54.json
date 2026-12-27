@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:cider_bottle_3000_s54",
+    {
+      "type": "neoforge:single",
+      "amount": 300,
+      "fluid": "kubache_drinks:cider"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:cider_bottle_3000"
+    }
+  ]
+}

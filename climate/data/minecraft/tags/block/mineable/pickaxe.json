@@ -1,0 +1,8 @@
+{
+  "values": [
+    "kubache_climate:andesite_heater",
+    "kubache_climate:copper_heater",
+    "kubache_climate:brass_heater",
+    "kubache_climate:temperature_sensor"
+  ]
+}

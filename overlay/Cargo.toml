@@ -1,0 +1,36 @@
+[workspace]
+resolver = "3"
+members = ["game", "crates/create-builtin", "crates/slim-title-builtin", "crates/climate-builtin"]
+# Their own workspaces (core/Cargo.toml) or none: never members of this one.
+exclude = ["core", "mods", "distribution"]
+
+# Same overrides as core/Cargo.toml: the game is built against Sunrise's patched crates.
+[patch.crates-io]
+wgpu-hal = { path = "core/third_party/wgpu-hal" }
+naga = { path = "core/third_party/naga" }
+libmimalloc-sys = { path = "core/third_party/libmimalloc-sys" }
+winit = { path = "core/third_party/winit" }
+
+# Like core/Cargo.toml but with 16 codegen units instead of 1: every crate compiles on all cores
+# (thin LTO still optimizes across crates), at the cost of a slightly slower game.
+[profile.release]
+lto = "thin"
+codegen-units = 16
+
+[profile.release.package.syn]
+opt-level = 3
+[profile.release.package.proc-macro2]
+opt-level = 3
+
+# Fast mode for fronts' work and patch checks: `cargo build --profile fast -p kubache`, output in
+# <target>/fast/, so it never evicts the release cache. Release stays the only build for alpha, server
+# packages and every MSPT/FPS measurement (docs/research/build-speed.md).
+# - No whole-program LTO: with thin LTO the final link re-optimized and re-generated the code of the
+#   whole game on every patch, ~11 of a 12-minute rebuild.
+# - Incremental: a crate whose source changed reuses its unchanged code; 256 codegen units (cargo's
+#   incremental default) keep each reused piece small.
+[profile.fast]
+inherits = "release"
+lto = "off"
+incremental = true
+codegen-units = 256

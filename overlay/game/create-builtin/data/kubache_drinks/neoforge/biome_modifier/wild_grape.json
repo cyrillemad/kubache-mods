@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_features",
+  "step": "vegetal_decoration",
+  "features": "kubache_drinks:wild_grape",
+  "biomes": [
+    "minecraft:meadow",
+    "minecraft:windswept_hills",
+    "minecraft:cherry_grove"
+  ]
+}

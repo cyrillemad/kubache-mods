@@ -1,0 +1,26 @@
+{
+  "template": "minecraft:dirt_path",
+  "item": false,
+  "block_item": "farmersdelight:rich_soil",
+  "properties": {
+    "random_ticks": true
+  },
+  "state_properties": {
+    "moisture": {
+      "type": "enum",
+      "values": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    }
+  },
+  "default_state": {
+    "moisture": "0"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    "kubache_drinks:pink_soda_bottle_500_s9"
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:bottle_500"
+    },
+    {
+      "amount": 450,
+      "id": "kubache_drinks:pink_soda"
+    }
+  ]
+}

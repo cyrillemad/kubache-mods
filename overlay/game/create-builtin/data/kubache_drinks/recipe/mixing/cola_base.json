@@ -1,0 +1,18 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    "minecraft:cocoa_beans",
+    {
+      "type": "neoforge:single",
+      "amount": 250,
+      "fluid": "kubache_drinks:sugar_syrup"
+    }
+  ],
+  "heat_requirement": "heated",
+  "results": [
+    {
+      "amount": 250,
+      "id": "kubache_drinks:cola_base"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    "kubache_drinks:carrot_juice_glass_4",
+    {
+      "type": "neoforge:single",
+      "amount": 50,
+      "fluid": "kubache_drinks:carrot_juice"
+    }
+  ],
+  "results": [
+    {
+      "id": "kubache_drinks:carrot_juice_glass"
+    }
+  ]
+}
