@@ -7,7 +7,7 @@ Gameplay extensions for the Kubache engine and native Create. This repository co
 | [Climate](climate) | Rust rules, hooks and data | Separate built-in crate. Rules can be tested alone |
 | [Slim Title](slim-title) | Menus and player list | Optional built-in, enabled with `--features slim-title` in the composed game |
 | [Farmer's Delight](overlay/game/create-builtin/data/farmersdelight) | Recipes, items and crop data | Create hooks and a local external JAR |
-| [Drinks](overlay/game/create-builtin/assets/kubache_drinks) | Containers, models and recipes | Create hooks. Artwork pending clearance |
+| [Drinks](overlay/game/create-builtin/assets/kubache_drinks) | Containers, models and recipes | Create hooks. Procedural sprites |
 | [Locks](overlay/game/create-builtin/assets/kubache_locks) | Models and item declarations | Create hooks |
 | [Printing](overlay/game/create-builtin/assets/kubache_printing) | Item declarations and models | Create hooks |
 
@@ -25,7 +25,7 @@ python mods/compose.py --engine kubache --out community
 
 Composition exports committed files from clean checkouts into a new directory. No submodules, build, download or deployment. Local untracked files are excluded. Edit the source repositories and compose again into a fresh directory after committing. The output records revisions in `revisions.json`.
 
-Inside the generated tree use the engine's setup, build and staging instructions. The extended manifest adds Farmer's Delight. The community snapshot omits the unverified drink texture set and local replacement engine sound. Expect missing drink artwork until cleared or replaced. No official world, credentials or balance overrides are included.
+Inside the generated tree use the engine's setup, build and staging instructions. The extended manifest adds Farmer's Delight. The community snapshot includes procedural drink sprites. With Pillow installed, run `python tools/drinks_public.py --check` to compare every generated sprite with the checked-in pixels. The replacement engine sound is excluded. No official world, credentials or balance overrides are included.
 
 ## Maintenance
 

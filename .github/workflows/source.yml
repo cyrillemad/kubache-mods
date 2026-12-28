@@ -11,3 +11,5 @@ jobs:
           persist-credentials: false
       - run: python3 check.py
       - run: cargo test --locked --manifest-path climate/rules/Cargo.toml
+      - run: python3 -m pip install Pillow
+      - run: python3 overlay/tools/drinks_public.py --check
