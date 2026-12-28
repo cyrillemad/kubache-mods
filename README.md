@@ -11,7 +11,7 @@ Gameplay extensions for the Kubache engine and native Create. This repository co
 | [Locks](overlay/game/create-builtin/assets/kubache_locks) | Models and item declarations | Create hooks |
 | [Printing](overlay/game/create-builtin/assets/kubache_printing) | Item declarations and models | Create hooks |
 
-Diesel and Ore Excavation remain in the base game's registry. This profile enables the existing gameplay feature in Create. Treat the extensions as a group until the remaining hooks are independently selectable.
+This profile enables Diesel Generators and Ore Excavation together using the Create wrapper’s `addons` feature and supplies their JAR pins. Both still share the engine source tables with Create. Treat the extensions as a group until the remaining hooks are independently selectable.
 
 ## Work locally
 
@@ -26,6 +26,14 @@ python mods/compose.py --engine kubache --out community
 Composition exports committed files from clean checkouts into a new directory. No submodules, build, download or deployment. Local untracked files are excluded. Edit the source repositories and compose again into a fresh directory after committing. The output records revisions in `revisions.json`.
 
 Inside the generated tree use the engine's setup, build and staging instructions. The extended manifest adds Farmer's Delight. The community snapshot includes procedural drink sprites. With Pillow installed, run `python tools/drinks_public.py --check` to compare every generated sprite with the checked-in pixels. The replacement engine sound is excluded. No official world, credentials or balance overrides are included.
+
+## Checking upstream recipes
+
+Run `python mods/audit_recipes.py --engine kubache --jars community/.local/home/jars --out audit`
+from the parent directory. The tool verifies the four local digests and writes two CSV files.
+A matching output ID only identifies a candidate. Check ingredients, quantities, machines and
+conditions separately. The tag check looks for files in the profile and data-enabled jars.
+It cannot see dynamic registrations or world packs. No JAR contents are installed.
 
 ## Maintenance
 

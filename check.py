@@ -22,4 +22,7 @@ for part in ("kubache_drinks","kubache_locks","kubache_printing","farmersdelight
         raise SystemExit(f"Missing namespace {part}")
 subprocess.run(["cargo","metadata","--offline","--no-deps","--format-version","1","--locked"],
                cwd=root/"climate/rules",stdout=subprocess.DEVNULL,check=True)
+features = manifest(root / "overlay/crates/create-builtin/Cargo.toml")["features"]
+if not {"kubache", "addons"}.issubset(features["default"]):
+    raise SystemExit("Extensions require gameplay and add-on registration")
 print("Extension manifests and rule workspace OK")

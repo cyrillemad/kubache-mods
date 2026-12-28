@@ -12,7 +12,8 @@ description = "create-sunrise compiled from its vendored sources as a statically
 path = "../../mods/create-sunrise/create/src/lib.rs"
 
 [features]
-default = ["kubache"]
+addons = []
+default = ["kubache", "addons"]
 kubache = ["dep:getrandom"]
 
 [dependencies.getrandom]
