@@ -76,6 +76,7 @@ Engine: {engine}
 See licenses/ for distribution terms. Back up your worlds before testing.
 
 Use your own Minecraft Java Edition 26.3 files. No game or mod JARs are bundled.
+Asset downloads: {source.replace('/tree/', '/blob/')}/ASSETS.md
 Prepare .local/resources in the engine checkout with JDK 25 as described in
 {engine.replace('/tree/', '/blob/')}/README.md#3-prepare-game-files
 Copy the following asset JARs to the indicated paths relative to that checkout.

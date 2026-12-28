@@ -115,6 +115,8 @@ jobs:
           Required Notice: Copyright The Sunrise contributors (https://github.com/sunrise-org/sunrise)
 
           Minecraft Java Edition 26.3 resources and external mod JARs are required separately.
+          [Download the required assets](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/ASSETS.md)
+
           See README.txt in the archive for setup and licenses/ for distribution terms.
 
           Source: https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA
