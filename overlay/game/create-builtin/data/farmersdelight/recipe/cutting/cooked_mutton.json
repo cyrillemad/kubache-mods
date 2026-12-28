@@ -1,0 +1,13 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:cooked_mutton"
+  ],
+  "tool": "#farmersdelight:knives",
+  "results": [
+    {
+      "count": 2,
+      "id": "farmersdelight:cooked_mutton_chops"
+    }
+  ]
+}

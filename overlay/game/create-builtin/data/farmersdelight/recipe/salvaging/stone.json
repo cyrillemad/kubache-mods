@@ -1,0 +1,13 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:stone"
+  ],
+  "tool": "#minecraft:pickaxes",
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:cobblestone"
+    }
+  ]
+}

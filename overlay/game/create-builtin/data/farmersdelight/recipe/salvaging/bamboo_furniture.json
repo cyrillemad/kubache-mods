@@ -1,0 +1,24 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    [
+      "minecraft:bamboo_door",
+      "minecraft:bamboo_trapdoor",
+      "minecraft:bamboo_sign",
+      "minecraft:bamboo_hanging_sign",
+      "minecraft:bamboo_fence",
+      "minecraft:bamboo_fence_gate",
+      "minecraft:bamboo_pressure_plate",
+      "minecraft:bamboo_button",
+      "minecraft:bamboo_raft"
+    ]
+  ],
+  "tool": "#minecraft:axes",
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:bamboo_planks",
+      "chance": 0.75
+    }
+  ]
+}

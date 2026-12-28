@@ -1,0 +1,24 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    [
+      "minecraft:mangrove_door",
+      "minecraft:mangrove_trapdoor",
+      "minecraft:mangrove_sign",
+      "minecraft:mangrove_hanging_sign",
+      "minecraft:mangrove_fence",
+      "minecraft:mangrove_fence_gate",
+      "minecraft:mangrove_pressure_plate",
+      "minecraft:mangrove_button",
+      "minecraft:mangrove_boat"
+    ]
+  ],
+  "tool": "#minecraft:axes",
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:mangrove_planks",
+      "chance": 0.75
+    }
+  ]
+}

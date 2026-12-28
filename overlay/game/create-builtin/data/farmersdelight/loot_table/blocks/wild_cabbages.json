@@ -8,8 +8,23 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "farmersdelight:cabbage_seeds"
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "farmersdelight:wild_cabbages",
+              "condition": {
+                "type": "minecraft:match_tool",
+                "predicate": {
+                  "items": "minecraft:shears"
+                }
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "farmersdelight:cabbage_seeds"
+            }
+          ]
         }
       ]
     }

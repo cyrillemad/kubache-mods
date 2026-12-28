@@ -1,0 +1,15 @@
+{
+  "template": "minecraft:stick",
+  "max_stack_size": 16,
+  "components": {
+    "!minecraft:cooking_fuel": {},
+    "minecraft:consumable": {
+      "animation": "drink",
+      "sound": "minecraft:entity.generic.drink"
+    },
+    "minecraft:use_remainder": {
+      "id": "minecraft:glass_bottle",
+      "count": 1
+    }
+  }
+}

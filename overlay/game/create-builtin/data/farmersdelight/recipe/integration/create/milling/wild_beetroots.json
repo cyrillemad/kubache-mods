@@ -1,0 +1,17 @@
+{
+  "type": "create:milling",
+  "ingredients": [
+    "farmersdelight:wild_beetroots"
+  ],
+  "results": [
+    {
+      "id": "minecraft:beetroot_seeds",
+      "count": 1
+    },
+    {
+      "id": "minecraft:red_dye",
+      "count": 1
+    }
+  ],
+  "processing_time": 50
+}

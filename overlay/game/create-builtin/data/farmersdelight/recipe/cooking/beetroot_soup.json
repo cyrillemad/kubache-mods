@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "minecraft:beetroot",
+    "minecraft:beetroot",
+    "minecraft:beetroot",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:beetroot_soup"
+    }
+  ],
+  "processing_time": 200
+}

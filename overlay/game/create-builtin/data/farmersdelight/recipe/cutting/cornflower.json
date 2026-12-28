@@ -1,0 +1,13 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:cornflower"
+  ],
+  "tool": "#farmersdelight:knives",
+  "results": [
+    {
+      "count": 2,
+      "id": "minecraft:blue_dye"
+    }
+  ]
+}

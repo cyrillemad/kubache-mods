@@ -1,0 +1,18 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "farmersdelight:wild_rice"
+  ],
+  "tool": "#farmersdelight:knives",
+  "results": [
+    {
+      "count": 1,
+      "id": "farmersdelight:rice"
+    },
+    {
+      "count": 1,
+      "id": "farmersdelight:straw",
+      "chance": 0.5
+    }
+  ]
+}

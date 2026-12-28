@@ -8,8 +8,23 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "farmersdelight:tomato_seeds"
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "farmersdelight:wild_tomatoes",
+              "condition": {
+                "type": "minecraft:match_tool",
+                "predicate": {
+                  "items": "minecraft:shears"
+                }
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "farmersdelight:tomato_seeds"
+            }
+          ]
         }
       ]
     }

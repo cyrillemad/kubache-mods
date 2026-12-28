@@ -1,0 +1,17 @@
+{
+  "type": "create:milling",
+  "ingredients": [
+    "farmersdelight:wild_cabbages"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:cabbage_seeds",
+      "count": 1
+    },
+    {
+      "id": "minecraft:yellow_dye",
+      "count": 1
+    }
+  ],
+  "processing_time": 50
+}

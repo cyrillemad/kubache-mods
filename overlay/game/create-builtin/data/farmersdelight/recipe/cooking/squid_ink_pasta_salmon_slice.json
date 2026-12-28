@@ -1,0 +1,18 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "farmersdelight:salmon_slice",
+    "farmersdelight:raw_pasta",
+    "farmersdelight:tomato",
+    "minecraft:ink_sac",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "count": 1,
+      "id": "farmersdelight:squid_ink_pasta"
+    }
+  ],
+  "processing_time": 200
+}

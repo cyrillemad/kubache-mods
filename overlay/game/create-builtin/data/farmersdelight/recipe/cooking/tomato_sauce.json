@@ -1,0 +1,16 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "farmersdelight:tomato",
+    "farmersdelight:tomato",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "count": 1,
+      "id": "farmersdelight:tomato_sauce"
+    }
+  ],
+  "processing_time": 100
+}

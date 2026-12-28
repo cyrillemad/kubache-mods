@@ -1,0 +1,13 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:quartz_block"
+  ],
+  "tool": "#minecraft:pickaxes",
+  "results": [
+    {
+      "count": 4,
+      "id": "minecraft:quartz"
+    }
+  ]
+}

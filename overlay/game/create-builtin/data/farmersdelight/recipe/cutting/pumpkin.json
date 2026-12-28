@@ -3,10 +3,11 @@
   "ingredients": [
     "minecraft:pumpkin"
   ],
+  "tool": "#farmersdelight:knives",
   "results": [
     {
-      "id": "farmersdelight:pumpkin_slice",
-      "count": 4
+      "count": 4,
+      "id": "farmersdelight:pumpkin_slice"
     }
   ]
 }

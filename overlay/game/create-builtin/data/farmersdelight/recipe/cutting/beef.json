@@ -3,10 +3,11 @@
   "ingredients": [
     "minecraft:beef"
   ],
+  "tool": "#farmersdelight:knives",
   "results": [
     {
-      "id": "farmersdelight:minced_beef",
-      "count": 2
+      "count": 2,
+      "id": "farmersdelight:minced_beef"
     }
   ]
 }

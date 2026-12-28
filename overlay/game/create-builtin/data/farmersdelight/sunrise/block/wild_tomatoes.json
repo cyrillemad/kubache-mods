@@ -1,5 +1,4 @@
 {
   "template": "minecraft:dandelion",
-  "item": false,
-  "block_item": "farmersdelight:tomato_seeds"
+  "item": true
 }

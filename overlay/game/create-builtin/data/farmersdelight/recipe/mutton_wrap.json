@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:bread",
+    "minecraft:cooked_mutton",
+    "farmersdelight:cabbage_leaf",
+    "farmersdelight:onion"
+  ],
+  "result": {
+    "count": 1,
+    "id": "farmersdelight:mutton_wrap"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:cooked_chicken"
+  ],
+  "tool": "#farmersdelight:knives",
+  "results": [
+    {
+      "count": 2,
+      "id": "farmersdelight:cooked_chicken_cuts"
+    },
+    {
+      "count": 1,
+      "id": "minecraft:bone_meal"
+    }
+  ]
+}

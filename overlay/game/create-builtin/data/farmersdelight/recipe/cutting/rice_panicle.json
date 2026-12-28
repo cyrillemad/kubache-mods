@@ -3,14 +3,15 @@
   "ingredients": [
     "farmersdelight:rice_panicle"
   ],
+  "tool": "#farmersdelight:knives",
   "results": [
     {
-      "id": "farmersdelight:rice",
-      "count": 1
+      "count": 1,
+      "id": "farmersdelight:rice"
     },
     {
-      "id": "farmersdelight:straw",
-      "count": 1
+      "count": 1,
+      "id": "farmersdelight:straw"
     }
   ]
 }

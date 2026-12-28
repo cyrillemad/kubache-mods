@@ -1,0 +1,24 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    [
+      "minecraft:oak_door",
+      "minecraft:oak_trapdoor",
+      "minecraft:oak_sign",
+      "minecraft:oak_hanging_sign",
+      "minecraft:oak_fence",
+      "minecraft:oak_fence_gate",
+      "minecraft:oak_pressure_plate",
+      "minecraft:oak_button",
+      "minecraft:oak_boat"
+    ]
+  ],
+  "tool": "#minecraft:axes",
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:oak_planks",
+      "chance": 0.75
+    }
+  ]
+}

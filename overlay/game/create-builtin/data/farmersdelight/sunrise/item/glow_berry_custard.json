@@ -1,0 +1,34 @@
+{
+  "template": "minecraft:stick",
+  "max_stack_size": 16,
+  "components": {
+    "!minecraft:cooking_fuel": {},
+    "minecraft:food": {
+      "nutrition": 7,
+      "saturation": 8.4
+    },
+    "minecraft:consumable": {
+      "animation": "eat",
+      "on_consume_effects": [
+        {
+          "type": "minecraft:apply_effects",
+          "effects": [
+            {
+              "id": "minecraft:glowing",
+              "duration": 100,
+              "amplifier": 0,
+              "ambient": false,
+              "show_particles": false,
+              "show_icon": true
+            }
+          ],
+          "probability": 1
+        }
+      ]
+    },
+    "minecraft:use_remainder": {
+      "id": "minecraft:glass_bottle",
+      "count": 1
+    }
+  }
+}

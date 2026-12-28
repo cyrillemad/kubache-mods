@@ -1,0 +1,30 @@
+{
+  "template": "minecraft:stick",
+  "max_stack_size": 64,
+  "components": {
+    "!minecraft:cooking_fuel": {},
+    "minecraft:food": {
+      "nutrition": 2,
+      "saturation": 0.4
+    },
+    "minecraft:consumable": {
+      "animation": "eat",
+      "on_consume_effects": [
+        {
+          "type": "minecraft:apply_effects",
+          "effects": [
+            {
+              "id": "minecraft:speed",
+              "duration": 400,
+              "amplifier": 0,
+              "ambient": false,
+              "show_particles": false,
+              "show_icon": true
+            }
+          ],
+          "probability": 1
+        }
+      ]
+    }
+  }
+}

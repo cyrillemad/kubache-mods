@@ -1,0 +1,23 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    [
+      "minecraft:warped_door",
+      "minecraft:warped_trapdoor",
+      "minecraft:warped_sign",
+      "minecraft:warped_hanging_sign",
+      "minecraft:warped_fence",
+      "minecraft:warped_fence_gate",
+      "minecraft:warped_pressure_plate",
+      "minecraft:warped_button"
+    ]
+  ],
+  "tool": "#minecraft:axes",
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:warped_planks",
+      "chance": 0.75
+    }
+  ]
+}

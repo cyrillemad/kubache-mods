@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "farmersdelight:wild_beetroots"
+  ],
+  "tool": "#farmersdelight:knives",
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:beetroot_seeds"
+    },
+    {
+      "count": 1,
+      "id": "minecraft:red_dye"
+    }
+  ]
+}

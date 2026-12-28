@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "farmersdelight:milk_bottle",
+    "minecraft:sugar",
+    "minecraft:cocoa_beans",
+    "minecraft:cocoa_beans"
+  ],
+  "results": [
+    {
+      "count": 1,
+      "id": "farmersdelight:hot_cocoa"
+    }
+  ],
+  "processing_time": 200
+}

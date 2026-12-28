@@ -1,0 +1,16 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    [
+      "farmersdelight:wheat_dough",
+      "create:dough"
+    ]
+  ],
+  "tool": "#farmersdelight:knives",
+  "results": [
+    {
+      "count": 1,
+      "id": "farmersdelight:raw_pasta"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "minecraft:apple",
+    "minecraft:apple",
+    "minecraft:sugar",
+    "minecraft:glass_bottle"
+  ],
+  "results": [
+    {
+      "count": 1,
+      "id": "farmersdelight:apple_cider"
+    }
+  ],
+  "processing_time": 200
+}

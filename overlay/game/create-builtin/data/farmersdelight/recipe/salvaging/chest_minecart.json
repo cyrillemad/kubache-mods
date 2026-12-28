@@ -1,0 +1,18 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:chest_minecart"
+  ],
+  "tool": "#minecraft:hoes",
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:minecart"
+    },
+    {
+      "count": 1,
+      "id": "minecraft:chest"
+    }
+  ],
+  "sound": "minecraft:block.metal.break"
+}

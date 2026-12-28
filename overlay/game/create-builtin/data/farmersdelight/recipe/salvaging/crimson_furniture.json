@@ -1,0 +1,23 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    [
+      "minecraft:crimson_door",
+      "minecraft:crimson_trapdoor",
+      "minecraft:crimson_sign",
+      "minecraft:crimson_hanging_sign",
+      "minecraft:crimson_fence",
+      "minecraft:crimson_fence_gate",
+      "minecraft:crimson_pressure_plate",
+      "minecraft:crimson_button"
+    ]
+  ],
+  "tool": "#minecraft:axes",
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:crimson_planks",
+      "chance": 0.75
+    }
+  ]
+}

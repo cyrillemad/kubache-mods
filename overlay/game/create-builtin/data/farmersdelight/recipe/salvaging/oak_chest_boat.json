@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:oak_chest_boat"
+  ],
+  "tool": "#minecraft:hoes",
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:oak_boat"
+    },
+    {
+      "count": 1,
+      "id": "minecraft:chest"
+    }
+  ]
+}

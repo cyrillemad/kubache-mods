@@ -1,0 +1,20 @@
+{
+  "template": "minecraft:oak_planks",
+  "item": true,
+  "state_properties": {
+    "facing": {
+      "type": "enum",
+      "values": [
+        "up",
+        "down",
+        "east",
+        "west",
+        "south",
+        "north"
+      ]
+    }
+  },
+  "default_state": {
+    "facing": "up"
+  }
+}

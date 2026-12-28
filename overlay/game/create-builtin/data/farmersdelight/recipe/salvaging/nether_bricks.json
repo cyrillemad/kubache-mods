@@ -1,0 +1,13 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:nether_bricks"
+  ],
+  "tool": "#minecraft:pickaxes",
+  "results": [
+    {
+      "count": 4,
+      "id": "minecraft:nether_brick"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:jungle_chest_boat"
+  ],
+  "tool": "#minecraft:hoes",
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:jungle_boat"
+    },
+    {
+      "count": 1,
+      "id": "minecraft:chest"
+    }
+  ]
+}

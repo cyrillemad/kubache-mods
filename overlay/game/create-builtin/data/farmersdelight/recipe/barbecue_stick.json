@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "farmersdelight:tomato",
+    "farmersdelight:onion",
+    "minecraft:cooked_beef",
+    "minecraft:stick"
+  ],
+  "result": {
+    "count": 1,
+    "id": "farmersdelight:barbecue_stick"
+  }
+}

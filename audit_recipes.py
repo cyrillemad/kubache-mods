@@ -58,6 +58,8 @@ def audit(engine, jars, out):
     extra = PACK / "data/farmersdelight"
     fd = documents(extra / "recipe")
     items = {"farmersdelight:" + key for key in documents(extra / "sunrise/item")}
+    items.update("farmersdelight:" + key for key, block in documents(extra / "sunrise/block").items()
+                 if block.get("item") is True)
     by_result = defaultdict(list)
     for key, doc in fd.items():
         by_result[frozenset(outputs(doc))].append(key)
@@ -91,13 +93,19 @@ def audit(engine, jars, out):
                     tag = rule.removeprefix("not empty ")
                     review.append("tag file present" if providers[tag] else "no profile tag file")
                 elif rule.startswith("mod "):
-                    review.append("check port" if rule[4:] in active else "absent mod")
+                    candidate = "integration/create/" + key.split("/")[0] + "/" + key.split("/")[-1]
+                    if (rule == "mod farmersdelight" and candidate in fd
+                            and fd[candidate]["type"] == doc["type"]
+                            and set(outputs(fd[candidate])) == set(outputs(doc))):
+                        review.append("extension candidate " + candidate)
+                    else:
+                        review.append("check port" if rule[4:] in active else "absent mod")
                 else:
                     review.append("manual review")
             writer.writerow([key, " AND ".join(conditions), " ".join(outputs(doc)), " AND ".join(review)])
     with (out / "farmers-delight.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
-        writer.writerow(["recipe", "type", "outputs", "unlisted_fd_items", "coverage", "candidate_paths"])
+        writer.writerow(["recipe", "type", "outputs", "unlisted_fd_items", "coverage", "candidate_paths", "same_type_paths"])
         for key, doc in sorted(originals["farmersdelight"].items()):
             ids = set(outputs(doc))
             missing = {i for i in ids if i.startswith("farmersdelight:")} - items
@@ -107,7 +115,8 @@ def audit(engine, jars, out):
                       else "other_path" if paths else "no_matching_outputs")
             counts[status] += 1
             writer.writerow([key, doc["type"], " ".join(sorted(ids)), " ".join(sorted(missing)),
-                             status, " ".join(sorted(paths))])
+                             status, " ".join(sorted(paths)),
+                             " ".join(sorted(k for k in paths if fd[k]["type"] == doc["type"]))])
     print("Ported recipe files", len(create), len(fd))
     print(dict(counts))
 

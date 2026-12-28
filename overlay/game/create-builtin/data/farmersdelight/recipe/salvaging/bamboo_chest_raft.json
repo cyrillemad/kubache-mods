@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:bamboo_chest_raft"
+  ],
+  "tool": "#minecraft:hoes",
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:bamboo_raft"
+    },
+    {
+      "count": 1,
+      "id": "minecraft:chest"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:porkchop"
+  ],
+  "tool": "#farmersdelight:knives",
+  "results": [
+    {
+      "count": 2,
+      "id": "farmersdelight:bacon"
+    }
+  ]
+}

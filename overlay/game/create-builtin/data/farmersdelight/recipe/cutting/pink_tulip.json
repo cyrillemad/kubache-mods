@@ -1,0 +1,13 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:pink_tulip"
+  ],
+  "tool": "#farmersdelight:knives",
+  "results": [
+    {
+      "count": 2,
+      "id": "minecraft:pink_dye"
+    }
+  ]
+}

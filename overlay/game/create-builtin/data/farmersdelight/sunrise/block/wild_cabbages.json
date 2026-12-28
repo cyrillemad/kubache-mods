@@ -1,5 +1,4 @@
 {
   "template": "minecraft:dandelion",
-  "item": false,
-  "block_item": "farmersdelight:cabbage_seeds"
+  "item": true
 }

@@ -1,0 +1,23 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "farmersdelight:wild_tomatoes"
+  ],
+  "tool": "#farmersdelight:knives",
+  "results": [
+    {
+      "count": 1,
+      "id": "farmersdelight:tomato_seeds"
+    },
+    {
+      "count": 1,
+      "id": "farmersdelight:tomato",
+      "chance": 0.2
+    },
+    {
+      "count": 1,
+      "id": "minecraft:green_dye",
+      "chance": 0.1
+    }
+  ]
+}

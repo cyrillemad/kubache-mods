@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:bread",
+    "farmersdelight:cooked_bacon",
+    "farmersdelight:cabbage_leaf",
+    "farmersdelight:tomato"
+  ],
+  "result": {
+    "count": 1,
+    "id": "farmersdelight:bacon_sandwich"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "minecraft:rotten_flesh",
+    "minecraft:bone_meal",
+    "minecraft:chicken",
+    "farmersdelight:rice"
+  ],
+  "results": [
+    {
+      "count": 1,
+      "id": "farmersdelight:dog_food"
+    }
+  ],
+  "processing_time": 200
+}

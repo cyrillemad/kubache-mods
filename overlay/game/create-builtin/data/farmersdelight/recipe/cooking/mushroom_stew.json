@@ -1,0 +1,16 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "minecraft:brown_mushroom",
+    "minecraft:red_mushroom",
+    "minecraft:bowl"
+  ],
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:mushroom_stew"
+    }
+  ],
+  "processing_time": 200
+}

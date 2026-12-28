@@ -1,0 +1,17 @@
+{
+  "type": "create:milling",
+  "ingredients": [
+    "farmersdelight:wild_tomatoes"
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:tomato_seeds",
+      "count": 1
+    },
+    {
+      "id": "minecraft:green_dye",
+      "count": 1
+    }
+  ],
+  "processing_time": 50
+}

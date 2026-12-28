@@ -1,0 +1,13 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    "minecraft:pumpkin_pie"
+  ],
+  "tool": "#farmersdelight:knives",
+  "results": [
+    {
+      "count": 4,
+      "id": "farmersdelight:pumpkin_pie_slice"
+    }
+  ]
+}

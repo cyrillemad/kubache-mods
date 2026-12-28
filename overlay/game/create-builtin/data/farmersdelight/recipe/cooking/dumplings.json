@@ -9,7 +9,8 @@
   ],
   "results": [
     {
-      "id": "farmersdelight:dumplings"
+      "id": "farmersdelight:dumplings",
+      "count": 2
     }
   ],
   "processing_time": 200

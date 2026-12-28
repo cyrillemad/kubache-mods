@@ -1,0 +1,17 @@
+{
+  "type": "farmersdelight:cooking",
+  "heat_requirement": "heated",
+  "ingredients": [
+    "minecraft:glow_berries",
+    "farmersdelight:milk_bottle",
+    "minecraft:egg",
+    "minecraft:sugar"
+  ],
+  "results": [
+    {
+      "count": 1,
+      "id": "farmersdelight:glow_berry_custard"
+    }
+  ],
+  "processing_time": 200
+}
