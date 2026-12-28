@@ -2,7 +2,8 @@
 name = "create"
 version = "6.0.11-0.2.0"
 edition = "2024"
-license = "MIT"
+# Apache-2.0 covers the Kubache wrapper. The linked mod retains its own license.
+license = "Apache-2.0"
 publish = false
 description = "create-sunrise compiled from its vendored sources as a statically linked built-in mod"
 
