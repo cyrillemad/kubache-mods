@@ -1,6 +1,12 @@
 # Kubache Mods
 
-Gameplay extensions for the Kubache engine and native Create. This repository contains source overlays for a shared development profile. It is an early extraction from a statically linked game.
+<p align="center">
+  <a href="https://github.com/cyrillemad/kubache-mods/actions/workflows/build.yml"><img src="https://github.com/cyrillemad/kubache-mods/actions/workflows/build.yml/badge.svg?branch=main" alt="Kubache Mods build"></a>
+  <a href="https://github.com/cyrillemad/kubache-mods/actions/workflows/source.yml"><img src="https://github.com/cyrillemad/kubache-mods/actions/workflows/source.yml/badge.svg?branch=main" alt="Kubache Mods tests"></a>
+  <a href="https://github.com/cyrillemad/kubache/actions/workflows/build.yml"><img src="https://github.com/cyrillemad/kubache/actions/workflows/build.yml/badge.svg?branch=main" alt="Kubache build"></a>
+</p>
+
+Gameplay extensions for the [Kubache engine](https://github.com/cyrillemad/kubache) and native Create. This repository contains source overlays for a shared development profile. It is an early extraction from a statically linked game.
 
 | Extension | Source | Current boundary |
 | --- | --- | --- |
