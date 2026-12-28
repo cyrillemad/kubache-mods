@@ -13,6 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  ENGINE_REPO: cyrillemad/kubache
+  ENGINE_SHA: "20961974dd2df7f4ffe31735afe1f582d8a14b05"
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_FAST_DEBUG: "0"
   PYTHONDONTWRITEBYTECODE: "1"
@@ -39,8 +41,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          repository: cyrillemad/kubache
-          ref: 20961974dd2df7f4ffe31735afe1f582d8a14b05
+          repository: ${{ env.ENGINE_REPO }}
+          ref: ${{ env.ENGINE_SHA }}
           path: engine
       - run: python extensions/compose.py --engine engine --out community
       - working-directory: community
@@ -51,3 +53,75 @@ jobs:
         run: python tools/stage_create.py --exe-dir core/target/fast
       - working-directory: community
         run: python tools/test_public_recipes.py
+      - name: Package Kubache Community
+        env:
+          ENGINE_SOURCE: https://github.com/${{ env.ENGINE_REPO }}/tree/${{ env.ENGINE_SHA }}
+        run: python extensions/.github/nightly.py
+      - name: Transfer archive to publisher
+        if: >-
+          github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !github.event.repository.fork && !github.event.repository.private
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-${{ matrix.os }}
+          path: nightly/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+          overwrite: true
+
+  nightly:
+    name: Publish Kubache Community Nightly
+    needs: build
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !github.event.repository.fork && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nightly-*
+          merge-multiple: true
+          path: packages
+      - name: Verify the platform set and compute checksums
+        working-directory: packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(kubache-community-{windows-x64.zip,linux-x64.tar.gz,macos-arm64.tar.gz,macos-x64.tar.gz})
+          test "$(find . -mindepth 1 | wc -l)" -eq 4
+          for file in "${files[@]}"; do
+            test -s "$file" && test -f "$file" && ! test -L "$file" || exit 1
+            case "$file" in
+              *.zip) unzip -tq "$file" ;;
+              *.tar.gz) tar -tzf "$file" >/dev/null ;;
+            esac
+          done
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+      - name: Create a public prerelease for this revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "A newer revision is on main. Skipping this build."
+            exit 0
+          fi
+          cat > notes.md <<EOF
+          Experimental Community build (fast profile). Back up your worlds before testing.
+          Based on [Sunrise](https://github.com/sunrise-org/sunrise).
+          Required Notice: Copyright The Sunrise contributors (https://github.com/sunrise-org/sunrise)
+
+          Minecraft Java Edition 26.3 resources and external mod JARs are required separately.
+          See README.txt in the archive for setup and licenses/ for distribution terms.
+
+          Source: https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA
+          Engine source: https://github.com/$ENGINE_REPO/tree/$ENGINE_SHA
+          Workflow: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          EOF
+          gh release create "nightly-$GITHUB_RUN_ID" packages/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Kubache Community Nightly / $(date -u +%F) / ${GITHUB_SHA:0:8}" \
+            --notes-file notes.md
