@@ -3,6 +3,7 @@ import argparse
 import json
 import subprocess
 import tarfile
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -21,9 +22,14 @@ def revision(repo):
     return git("rev-parse","HEAD")
 
 def layer(repo, commit, dest, kind):
-    with subprocess.Popen(["git","-C",repo,"archive","--format=tar",commit],
-                          stdout=subprocess.PIPE) as proc:
-        with tarfile.open(fileobj=proc.stdout, mode="r|") as archive:
+    # A tar reader stops at the end marker. Waiting for git while its pipe
+    # still holds unread padding can deadlock on small Windows pipes.
+    print(f"Exporting {kind} {commit[:12]}", flush=True)
+    with tempfile.TemporaryDirectory(prefix="kubache-compose-") as scratch:
+        path = Path(scratch) / "layer.tar"
+        subprocess.run(["git", "-C", repo, "archive", "--format=tar",
+                        "--output", str(path.resolve()), commit], check=True)
+        with tarfile.open(path, mode="r:") as archive:
             for entry in archive:
                 if entry.isdir():
                     continue
@@ -47,8 +53,7 @@ def layer(repo, commit, dest, kind):
                 target.write_bytes(archive.extractfile(entry).read())
                 if entry.mode & 0o111:
                     target.chmod(0o755)
-        if proc.wait():
-            raise SystemExit("Git archive failed")
+    print(f"Extracted {kind}", flush=True)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

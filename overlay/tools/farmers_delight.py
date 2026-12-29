@@ -159,11 +159,18 @@ def resources():
             ripe = [product, product if field == "rice" else seed]
             wild = "wild_" + field
             files[DATA + f"sunrise/block/{wild}.json"] = {
-                "template": "minecraft:dandelion", "item": False, "block_item": NS + seed,
+                "template": "minecraft:dandelion", "item": True,
             }
             model = "wild_rice_top" if field == "rice" else wild
             files[ASSETS + f"blockstates/{wild}.json"] = {"variants": {"": {"model": NS + "block/" + model}}}
-            files[DATA + f"loot_table/blocks/{wild}.json"] = harvest(wild, [seed])
+            loot = harvest(wild, [seed])
+            entries = loot["pools"][0]["entries"]
+            entries[0] = {"type": "minecraft:alternatives", "children": [
+                {"type": "minecraft:item", "name": NS + wild,
+                 "condition": {"type": "minecraft:match_tool", "predicate": {"items": "minecraft:shears"}}},
+                entries[0],
+            ]}
+            files[DATA + f"loot_table/blocks/{wild}.json"] = loot
             files[DATA + f"worldgen/feature/{wild}.json"] = {
                 "type": "minecraft:simple_block", "to_place": {"id": NS + wild},
             }
@@ -195,9 +202,12 @@ def resources():
         "results": [{"id": NS + "rice"}, {"id": NS + "straw"}], "processing_time": 100,
     }
     for name, raw in COOK.items():
+        result = {"id": NS + name}
+        if name == "dumplings":
+            result["count"] = 2
         files[DATA + f"recipe/mixing/{name}.json"] = {
             "type": "create:mixing", "heat_requirement": "heated", "ingredients": ingredients(raw),
-            "results": [{"id": NS + name}], "processing_time": {"cooked_rice": 100, "stuffed_pumpkin_block": 400}.get(name, 200),
+            "results": [result], "processing_time": {"cooked_rice": 100, "stuffed_pumpkin_block": 400}.get(name, 200),
         }
     meals = {n: files[DATA + f"recipe/mixing/{n}.json"] for n in COOK}
     for additions in (fd_cutting.resources(), fd_kitchen.resources(meals, fd_cutting.CUTS),

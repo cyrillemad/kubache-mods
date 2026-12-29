@@ -79,6 +79,8 @@ def resources():
         path = source.split(":")[1]
         out[DATA + f"recipe/cutting/{path}.json"] = {
             "type": NS + "cutting", "ingredients": [source],
-            "results": [{"id": name, "count": count} for name, count in drops],
+            **({"tool": "#farmersdelight:knives"} if source != "minecraft:wheat" else {}),
+            "results": [{"id": name, "count": count} if source == "minecraft:wheat"
+                        else {"count": count, "id": name} for name, count in drops],
         }
     return out

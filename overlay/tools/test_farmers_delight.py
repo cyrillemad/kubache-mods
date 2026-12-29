@@ -1,5 +1,6 @@
 """Validate the native Farmer's Delight pack and its survival recipe chains."""
 from collections import Counter
+from pathlib import Path
 import json
 import tomllib
 import zipfile
@@ -16,7 +17,13 @@ def test_generated_pack_is_current():
     assert {name: load(name) for name in files} == files
     paths = {p.relative_to(fd.PACK).as_posix() for prefix in (fd.DATA, fd.ASSETS)
              for p in (fd.PACK / prefix).rglob("*.json")}
-    assert paths == {p for p in files if p.startswith((fd.DATA, fd.ASSETS))}
+    # The port also ships independently maintained recipes, items and blocks.
+    additional = set(Path(__file__).with_name("fd_additional_files.txt").read_text(encoding="utf-8").splitlines())
+    generated = {p for p in files if p.startswith((fd.DATA, fd.ASSETS))}
+    assert generated.isdisjoint(additional)
+    assert paths == generated | additional
+    for name in additional:
+        assert isinstance(load(name), dict), name
 
 
 def test_pinned_models_and_language():
@@ -81,7 +88,10 @@ def test_pot_and_mixer_share_all_recipes():
         pot = load(fd.DATA + f"recipe/cooking/{name}.json")
         mixer = load(fd.DATA + f"recipe/mixing/{name}.json")
         assert pot == dict(mixer, type=fd.NS + "cooking")
-        assert pot["results"] == [{"id": fd.NS + name}]
+        expected = {"id": fd.NS + name}
+        if name == "dumplings":
+            expected["count"] = 2
+        assert pot["results"] == [expected]
         assert 0 < pot["processing_time"] <= 32767
         assert pot["ingredients"].count("minecraft:bowl") == int(name in fd.BOWLS)
     for name, slots, inputs, data in [("cooking_pot", 8, 7, 4), ("stove", 12, 6, 6)]:
@@ -96,11 +106,16 @@ def test_survival_reachability_and_container_balance():
     steps = [([fd.NS + "organic_compost"], [fd.NS + "rich_soil"])]
     for path, data in fd.resources().items():
         if "/loot_table/" in path:
-            outputs = [pool["entries"][0]["name"] for pool in data["pools"]]
             block = path.split("/")[-1][:-5]
             if block.startswith("wild_"):
-                have.update(outputs)
+                entry = data["pools"][0]["entries"][0]
+                assert entry["type"] == "minecraft:alternatives"
+                sheared, normal = entry["children"]
+                assert sheared["name"] == fd.NS + block
+                assert sheared["condition"]["predicate"]["items"] == "minecraft:shears"
+                have.add(normal["name"])
             elif block in fd.PLANTS.values():
+                outputs = [pool["entries"][0]["name"] for pool in data["pools"]]
                 seed = load(fd.DATA + f"sunrise/block/{block}.json")["block_item"]
                 steps.append(([seed], outputs))
         if "/recipe/" not in path:
