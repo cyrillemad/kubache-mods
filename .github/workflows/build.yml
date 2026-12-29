@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-26, macos-26-intel]
+        os: [windows-latest, ubuntu-latest, macos-26]
     env: &build-env
       CARGO_BUILD_JOBS: ${{ matrix.os == 'macos-26' && '2' || '3' }}
     runs-on: ${{ matrix.os }}
@@ -97,7 +97,7 @@ jobs:
           jobs = json.loads(subprocess.check_output(["gh", "api", url]))["jobs"]
           retry = []
           for job in jobs:
-              match = re.fullmatch(r"build \((windows-latest|ubuntu-latest|macos-26|macos-26-intel)\)", job["name"])
+              match = re.fullmatch(r"build \((windows-latest|ubuntu-latest|macos-26)\)", job["name"])
               if not match or job["conclusion"] not in ("failure", "cancelled", "timed_out", "startup_failure"):
                   continue
               steps = job.get("steps") or []
@@ -145,7 +145,7 @@ jobs:
           cd packages
           files=()
           missing=()
-          for platform in windows-x64.zip linux-x64.tar.gz macos-arm64.tar.gz macos-x64.tar.gz; do
+          for platform in windows-x64.zip linux-x64.tar.gz macos-arm64.tar.gz; do
             file="kubache-community-$platform"
             if [[ ! -e "$file" ]]; then
               missing+=("${platform%%.*}")
@@ -164,7 +164,7 @@ jobs:
           if (( ${#missing[@]} )); then
             echo "**Partial Nightly.** Unavailable platforms: ${missing[*]}" > ../coverage.md
           else
-            echo "All four platforms are available." > ../coverage.md
+            echo "All three platforms are available." > ../coverage.md
           fi
           cat ../coverage.md >> "$GITHUB_STEP_SUMMARY"
       - name: Create a public prerelease for this revision
