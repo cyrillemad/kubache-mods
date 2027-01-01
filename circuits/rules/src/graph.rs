@@ -1,0 +1,352 @@
+//! Which parts there are and which of them touch.
+
+use std::collections::HashMap;
+
+use crate::geometry::{Place, Pos, Side, Slot, edge, edge_towards};
+use crate::wire::{Wire, joins};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Part {
+    Wire(Wire),
+}
+
+/// What the graph asks about the world.
+pub trait Surroundings {
+    /// Whether a wire can go round a corner through this block: it is empty or holds only parts.
+    /// `None`: it is not loaded.
+    fn is_open(&self, dim: u16, pos: Pos) -> Option<bool>;
+}
+
+/// An index into `Circuits::nodes`.
+type Id = u32;
+
+#[derive(Debug)]
+struct Node {
+    at: Place,
+    part: Part,
+    /// What each edge touches, with the edge of the other part.
+    links: [Option<(Id, u8)>; 4],
+}
+
+#[derive(Debug, Default)]
+pub struct Circuits {
+    nodes: Vec<Option<Node>>,
+    free: Vec<Id>,
+    ids: HashMap<Place, Id>,
+}
+
+impl Circuits {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn part(&self, at: Place) -> Option<&Part> {
+        self.ids.get(&at).map(|id| &self.node(*id).part)
+    }
+
+    /// The places that touch `at`, in order.
+    pub fn links(&self, at: Place) -> Vec<Place> {
+        let Some(id) = self.ids.get(&at) else {
+            return Vec::new();
+        };
+        let links = self.node(*id).links.iter().flatten();
+        let mut links: Vec<_> = links.map(|(id, _)| self.node(*id).at).collect();
+        links.sort_unstable();
+        links
+    }
+
+    /// Puts a part at `at` in place of the one there, or takes that one away.
+    pub fn set_part(&mut self, at: Place, part: Option<Part>, around: &dyn Surroundings) {
+        if self.part(at) == part.as_ref() {
+            return;
+        }
+        if let Some(id) = self.ids.remove(&at) {
+            for r in 0..4 {
+                self.unlink(id, r);
+            }
+            self.nodes[id as usize] = None;
+            self.free.push(id);
+        }
+        if let Some(part) = part {
+            let node = Some(Node {
+                at,
+                part,
+                links: [None; 4],
+            });
+            let id = self.free.pop().unwrap_or_else(|| {
+                self.nodes.push(None);
+                self.nodes.len() as Id - 1
+            });
+            self.nodes[id as usize] = node;
+            self.ids.insert(at, id);
+            self.relink(id, around);
+        }
+        for other in bystanders(at) {
+            self.recheck(other, around);
+        }
+    }
+
+    /// Looks again at what `at` touches: a block beside it has changed.
+    pub fn recheck(&mut self, at: Place, around: &dyn Surroundings) {
+        if let Some(id) = self.ids.get(&at) {
+            self.relink(*id, around);
+        }
+    }
+
+    fn node(&self, id: Id) -> &Node {
+        self.nodes[id as usize].as_ref().expect("a live node")
+    }
+
+    fn node_mut(&mut self, id: Id) -> &mut Node {
+        self.nodes[id as usize].as_mut().expect("a live node")
+    }
+
+    fn unlink(&mut self, id: Id, r: u8) {
+        if let Some((other, back)) = self.node_mut(id).links[usize::from(r)].take() {
+            self.node_mut(other).links[usize::from(back)] = None;
+        }
+    }
+
+    fn relink(&mut self, id: Id, around: &dyn Surroundings) {
+        for r in 0..4 {
+            let old = self.node(id).links[usize::from(r)];
+            let new = self.touches(id, r, old, around);
+            if new == old {
+                continue;
+            }
+            self.unlink(id, r);
+            if let Some((other, back)) = new {
+                self.unlink(other, back);
+                self.node_mut(other).links[usize::from(back)] = Some((id, r));
+                self.node_mut(id).links[usize::from(r)] = new;
+            }
+        }
+    }
+
+    /// What edge `r` of `id` touches: a part on the wall in its block, else the next one on the
+    /// same plane, else one round the corner. A part on a wall between two others parts them, so
+    /// both of them see the same.
+    fn touches(
+        &self,
+        id: Id,
+        r: u8,
+        old: Option<(Id, u8)>,
+        around: &dyn Surroundings,
+    ) -> Option<(Id, u8)> {
+        let at = self.node(id).at;
+        let Slot::Face(face) = at.slot else {
+            return None;
+        };
+        let out = edge(face, r);
+        let next = out.step(at.pos);
+        let place = |pos, side| Place {
+            pos,
+            slot: Slot::Face(side),
+            ..at
+        };
+        let found = |place: Place, back: Side| {
+            let Slot::Face(side) = place.slot else {
+                return None;
+            };
+            let other = *self.ids.get(&place)?;
+            Some((other, edge_towards(side, back)?))
+        };
+        let inside = place(at.pos, out);
+        let straight = place(next, face);
+        let wall = place(next, out.opposite());
+        let beyond = place(face.step(next), out.opposite());
+        let is_taken = |place: Place| self.ids.contains_key(&place);
+        let link = if is_taken(inside) {
+            found(inside, face)
+        } else if is_taken(wall) {
+            None
+        } else if is_taken(straight) {
+            found(straight, out.opposite())
+        } else if is_taken(place(beyond.pos, face.opposite())) {
+            None
+        } else {
+            let link = found(beyond, face.opposite());
+            let is_open = around.is_open(at.dim, next);
+            link.filter(|_| is_open.unwrap_or(old == link))
+        };
+        link.filter(|(other, _)| {
+            let (Part::Wire(a), Part::Wire(b)) = (self.node(id).part, self.node(*other).part);
+            joins(a, b)
+        })
+    }
+}
+
+/// The places whose links a part at `at` can part or let through.
+fn bystanders(at: Place) -> Vec<Place> {
+    let Slot::Face(face) = at.slot else {
+        return Vec::new();
+    };
+    let place = |pos, side| Place {
+        pos,
+        slot: Slot::Face(side),
+        ..at
+    };
+    let sides = (0..4).map(|r| edge(face, r));
+    let around = sides.flat_map(|side| {
+        [
+            place(at.pos, side),
+            place(side.step(at.pos), face),
+            place(face.step(at.pos), side),
+            place(face.step(side.step(at.pos)), face.opposite()),
+        ]
+    });
+    around.collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+    use crate::test_world::{Dice, Flat, RED, face, floor, wires};
+
+    const ABOVE: Place = Place {
+        dim: 0,
+        pos: [0, 1, 0],
+        slot: Slot::Face(Side::Down),
+    };
+    /// The east side of the block under `ABOVE`.
+    const BESIDE: Place = Place {
+        dim: 0,
+        pos: [1, 0, 0],
+        slot: Slot::Face(Side::West),
+    };
+
+    #[test]
+    fn a_wire_joins_the_next_one_on_the_floor() {
+        let circuits = wires([
+            floor(0, 0, 0),
+            floor(1, 0, 0),
+            floor(2, 0, 0),
+            floor(5, 0, 0),
+        ]);
+        assert_eq!(
+            circuits.links(floor(1, 0, 0)),
+            [floor(0, 0, 0), floor(2, 0, 0)]
+        );
+        assert_eq!(circuits.links(floor(5, 0, 0)), []);
+    }
+
+    #[test]
+    fn a_wire_goes_up_a_wall_inside_its_block() {
+        let (down, west) = (floor(0, 0, 0), face([0; 3], Side::West));
+        let circuits = wires([down, west, face([0; 3], Side::Up)]);
+        assert_eq!(circuits.links(down), [west]);
+        assert_eq!(circuits.links(west), [down, face([0; 3], Side::Up)]);
+    }
+
+    #[test]
+    fn a_wire_goes_round_an_outer_corner() {
+        let circuits = wires([ABOVE, BESIDE]);
+        assert_eq!(circuits.links(ABOVE), [BESIDE]);
+        assert_eq!(circuits.links(BESIDE), [ABOVE]);
+    }
+
+    #[test]
+    fn every_corner_of_every_face_is_symmetric() {
+        for side in Side::ALL {
+            for r in 0..4 {
+                let out = edge(side, r);
+                let other = face(side.step(out.step([0; 3])), out.opposite());
+                let circuits = wires([face([0; 3], side), other]);
+                assert_eq!(circuits.links(face([0; 3], side)), [other]);
+                assert_eq!(circuits.links(other), [face([0; 3], side)]);
+            }
+        }
+    }
+
+    #[test]
+    fn a_block_in_the_way_closes_the_corner() {
+        let mut world = Flat::default();
+        world.0.insert([1, 1, 0], Some(false));
+        let mut circuits = Circuits::new();
+        circuits.set_part(ABOVE, RED, &world);
+        circuits.set_part(BESIDE, RED, &world);
+        assert_eq!(circuits.links(ABOVE), []);
+        world.0.clear();
+        circuits.recheck(ABOVE, &world);
+        assert_eq!(circuits.links(BESIDE), [ABOVE]);
+    }
+
+    #[test]
+    fn a_wire_part_on_that_edge_closes_the_corner() {
+        for side in [Side::Down, Side::West] {
+            let mut circuits = wires([ABOVE, BESIDE]);
+            let in_the_way = face([1, 1, 0], side);
+            let other = Some(Part::Wire(Wire::Insulated(1)));
+            circuits.set_part(
+                ABOVE,
+                Some(Part::Wire(Wire::Insulated(2))),
+                &Flat::default(),
+            );
+            assert_eq!(circuits.links(ABOVE), [BESIDE]);
+            circuits.set_part(in_the_way, other, &Flat::default());
+            assert!(!circuits.links(ABOVE).contains(&BESIDE), "{side:?}");
+            circuits.set_part(in_the_way, None, &Flat::default());
+            assert_eq!(circuits.links(ABOVE), [BESIDE]);
+        }
+    }
+
+    #[test]
+    fn an_unloaded_corner_keeps_the_link_it_had() {
+        let mut world = Flat::default();
+        world.0.insert([1, 1, 0], None);
+        let mut circuits = wires([ABOVE, BESIDE]);
+        circuits.recheck(ABOVE, &world);
+        assert_eq!(circuits.links(ABOVE), [BESIDE]);
+        // One that was never seen open is not guessed.
+        let mut circuits = Circuits::new();
+        circuits.set_part(ABOVE, RED, &world);
+        circuits.set_part(BESIDE, RED, &world);
+        assert_eq!(circuits.links(ABOVE), []);
+    }
+
+    #[test]
+    fn removing_a_part_removes_both_ends_of_its_links() {
+        let mut circuits = wires([floor(0, 0, 0), floor(1, 0, 0), floor(2, 0, 0)]);
+        circuits.set_part(floor(1, 0, 0), None, &Flat::default());
+        assert_eq!(circuits.part(floor(1, 0, 0)), None);
+        assert_eq!(circuits.links(floor(0, 0, 0)), []);
+        assert_eq!(circuits.links(floor(2, 0, 0)), []);
+    }
+
+    #[test]
+    fn dimensions_do_not_touch() {
+        let other = Place {
+            dim: 1,
+            ..floor(1, 0, 0)
+        };
+        assert_eq!(wires([floor(0, 0, 0), other]).links(other), []);
+    }
+
+    /// Whatever the order of building and breaking, the links are those of the parts that are left.
+    #[test]
+    fn links_do_not_depend_on_the_order() {
+        for seed in 1..=100 {
+            let mut dice = Dice(seed * 7919);
+            let mut circuits = Circuits::new();
+            let mut parts = BTreeMap::new();
+            for _ in 0..150 {
+                let at = dice.place(3);
+                let part = (dice.roll(3) > 0).then(|| dice.wire());
+                circuits.set_part(at, part, &Flat::default());
+                match part {
+                    Some(part) => parts.insert(at, part),
+                    None => parts.remove(&at),
+                };
+            }
+            let mut fresh = Circuits::new();
+            for (at, part) in &parts {
+                fresh.set_part(*at, Some(*part), &Flat::default());
+            }
+            for at in parts.keys() {
+                assert_eq!(circuits.links(*at), fresh.links(*at), "seed {seed}, {at:?}");
+            }
+        }
+    }
+}
