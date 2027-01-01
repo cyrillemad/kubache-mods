@@ -21,7 +21,7 @@ The native Create code tracks 6.0.11. Its assets come from **6.0.10**. The [pack
 
 ## Setup
 
-Use the composed `community/` directory for a source build or the engine checkout named in the Nightly README for a prebuilt client as the working directory. Prepare Minecraft resources with [JDK 25](https://adoptium.net/temurin/releases/?version=25) and the [engine instructions](https://github.com/cyrillemad/kubache/blob/20961974dd2df7f4ffe31735afe1f582d8a14b05/README.md#3-prepare-game-files).
+Use the composed `community/` directory for a source build or the engine checkout named in the Nightly README for a prebuilt client as the working directory. Prepare Minecraft resources with [JDK 25](https://adoptium.net/temurin/releases/?version=25) and the [engine instructions](https://github.com/cyrillemad/kubache/blob/2d8176c30ca7e12bc9d6152e8b8bb700a2016002/README.md#3-prepare-game-files).
 
 If `sunrise-prepare` reports that the launcher version file is unknown, save the pinned JSON above and append `--version-json "$PWD/.local/26.3.json"` to the preparation command. Mojang revised the 26.3 library list. If the tool reports a missing library, the JSON alone cannot supply it. Keep your launcher installation unchanged.
 

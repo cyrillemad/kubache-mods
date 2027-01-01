@@ -71,7 +71,7 @@ jobs:
         with:
           persist-credentials: false
           repository: cyrillemad/kubache
-          ref: 20961974dd2df7f4ffe31735afe1f582d8a14b05
+          ref: 2d8176c30ca7e12bc9d6152e8b8bb700a2016002
           path: engine
       - run: python3 extensions/compose.py --engine engine --out community
         timeout-minutes: 15
