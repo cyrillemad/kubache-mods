@@ -263,11 +263,25 @@ fn agree(
         if state.graph(dim).part(at) == part.as_ref() {
             continue;
         }
-        // What is gone gives no signal any more, nor does the block it stood on.
-        if state.graph(dim).part(at).is_some() {
-            dark.insert(pos);
-            if let Slot::Face(side) = slot {
-                dark.insert(side.step(pos));
+        let old = state.graph(dim).part(at).copied();
+        if let Slot::Face(side) = slot {
+            // What is gone gives no signal any more, nor does the block it stood on or the one
+            // that a gate gave a signal to.
+            let is_gate = |part: Option<Part>| matches!(part, Some(Part::Gate(_)));
+            let mut given = vec![side.step(pos)];
+            if is_gate(old) || is_gate(part) {
+                given.extend((0..4).map(|r| edge(side, r).step(pos)));
+            }
+            for block in &given {
+                let beside = world::wirings_beside(state.graph(dim), dim, *block);
+                let beside: Vec<_> = beside.map(|pos| (dim, pos)).collect();
+                state.heard.extend(&beside);
+                // A wire there may have a gate to tell now.
+                state.disturbed.extend(beside);
+            }
+            if old.is_some() {
+                dark.insert(pos);
+                dark.extend(given);
             }
         }
         state.graph(dim).set_part(at, part, around);
@@ -633,6 +647,7 @@ fn use_on(host: &mut dyn ServerHost, event: &UseOnEvent<'_>) -> Option<Interacti
 
 #[cfg(test)]
 mod tests {
+    use circuit_rules::gate::{Gate, Kind};
     use circuit_rules::wire::Wire;
 
     use super::*;
@@ -759,5 +774,34 @@ mod tests {
         // Between two edges the one that is more in front.
         let look = [0.3, -0.9, -0.4];
         assert_eq!(edge(Side::Down, turn_for(Side::Down, look)), Side::North);
+    }
+
+    #[test]
+    fn a_turned_gate_lets_go_of_its_lamp() {
+        let of = |turn| {
+            let mut parts = Parts::default();
+            let gate = Gate {
+                kind: Kind::Buffer,
+                turn,
+                mode: 3,
+            };
+            parts.put(FLOOR, Part::Gate(gate)).unwrap();
+            parts
+        };
+        let mut state = State::default();
+        let (_, dark) = agree(&mut state, 0, [0; 3], &of(0), &Open);
+        assert!(dark.is_empty());
+        // A wire on the block in front of it: it hears the gate through that.
+        let front = edge(Side::Down, 0).step([0; 3]);
+        let wire = Side::Up.step(front);
+        agree(&mut state, 0, wire, &one(Wire::RedAlloy), &Open);
+        for parts in [of(1), Parts::default()] {
+            (state.heard, state.disturbed) = Default::default();
+            let (changed, dark) = agree(&mut state, 0, [0; 3], &parts, &Open);
+            assert_eq!(changed, 1);
+            assert!(dark.contains(&front) && dark.contains(&[0; 3]), "{dark:?}");
+            assert!(state.heard.contains(&(0, wire)));
+            assert!(state.disturbed.contains(&(0, wire)));
+        }
     }
 }

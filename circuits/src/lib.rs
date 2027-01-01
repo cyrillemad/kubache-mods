@@ -90,7 +90,7 @@ impl Hooks for Circuits {
                 });
             }
             ServerTickPhase::ServerTickEnd { .. } => {
-                world::tick_idle(&mut world::Server(host));
+                world::tick_idle();
                 net::tick(host);
             }
             _ => {}
