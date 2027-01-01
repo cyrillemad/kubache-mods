@@ -7,6 +7,7 @@
 
 pub mod geometry;
 pub mod graph;
+pub mod net;
 #[cfg(test)]
 mod test_world;
 pub mod wire;

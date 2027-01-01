@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use crate::geometry::{Place, Pos, Side, Slot, edge, edge_towards};
+use crate::net::{Feed, Nets, Slab, SourceId};
 use crate::wire::{Wire, joins};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,22 +18,28 @@ pub trait Surroundings {
     fn is_open(&self, dim: u16, pos: Pos) -> Option<bool>;
 }
 
-/// An index into `Circuits::nodes`.
-type Id = u32;
+/// The number of a part in `Circuits::nodes`.
+pub(crate) type Id = u32;
 
 #[derive(Debug)]
-struct Node {
+pub(crate) struct Node {
     at: Place,
     part: Part,
     /// What each edge touches, with the edge of the other part.
-    links: [Option<(Id, u8)>; 4],
+    pub links: [Option<(Id, u8)>; 4],
+    /// What the world gives here.
+    pub input: Option<SourceId>,
+    pub net: Option<u32>,
+    pub feed: Feed,
+    /// The last walk that came by.
+    pub walk: u32,
 }
 
 #[derive(Debug, Default)]
 pub struct Circuits {
-    nodes: Vec<Option<Node>>,
-    free: Vec<Id>,
-    ids: HashMap<Place, Id>,
+    pub(crate) nodes: Slab<Node>,
+    pub(crate) ids: HashMap<Place, Id>,
+    pub(crate) nets: Nets,
 }
 
 impl Circuits {
@@ -41,7 +48,7 @@ impl Circuits {
     }
 
     pub fn part(&self, at: Place) -> Option<&Part> {
-        self.ids.get(&at).map(|id| &self.node(*id).part)
+        self.ids.get(&at).map(|id| &self.nodes.get(*id).part)
     }
 
     /// The places that touch `at`, in order.
@@ -49,8 +56,8 @@ impl Circuits {
         let Some(id) = self.ids.get(&at) else {
             return Vec::new();
         };
-        let links = self.node(*id).links.iter().flatten();
-        let mut links: Vec<_> = links.map(|(id, _)| self.node(*id).at).collect();
+        let links = self.nodes.get(*id).links.iter().flatten();
+        let mut links: Vec<_> = links.map(|(id, _)| self.nodes.get(*id).at).collect();
         links.sort_unstable();
         links
     }
@@ -64,20 +71,20 @@ impl Circuits {
             for r in 0..4 {
                 self.unlink(id, r);
             }
-            self.nodes[id as usize] = None;
-            self.free.push(id);
+            self.forget(id);
+            self.nodes.take(id);
         }
         if let Some(part) = part {
-            let node = Some(Node {
+            let id = self.nodes.put(Node {
                 at,
                 part,
                 links: [None; 4],
+                input: None,
+                net: None,
+                feed: Feed::Pairs(Vec::new()),
+                walk: 0,
             });
-            let id = self.free.pop().unwrap_or_else(|| {
-                self.nodes.push(None);
-                self.nodes.len() as Id - 1
-            });
-            self.nodes[id as usize] = node;
+            self.spoil(id);
             self.ids.insert(at, id);
             self.relink(id, around);
         }
@@ -93,23 +100,17 @@ impl Circuits {
         }
     }
 
-    fn node(&self, id: Id) -> &Node {
-        self.nodes[id as usize].as_ref().expect("a live node")
-    }
-
-    fn node_mut(&mut self, id: Id) -> &mut Node {
-        self.nodes[id as usize].as_mut().expect("a live node")
-    }
-
     fn unlink(&mut self, id: Id, r: u8) {
-        if let Some((other, back)) = self.node_mut(id).links[usize::from(r)].take() {
-            self.node_mut(other).links[usize::from(back)] = None;
+        if let Some((other, back)) = self.nodes.get_mut(id).links[usize::from(r)].take() {
+            self.nodes.get_mut(other).links[usize::from(back)] = None;
+            self.spoil(id);
+            self.spoil(other);
         }
     }
 
     fn relink(&mut self, id: Id, around: &dyn Surroundings) {
         for r in 0..4 {
-            let old = self.node(id).links[usize::from(r)];
+            let old = self.nodes.get(id).links[usize::from(r)];
             let new = self.touches(id, r, old, around);
             if new == old {
                 continue;
@@ -117,8 +118,10 @@ impl Circuits {
             self.unlink(id, r);
             if let Some((other, back)) = new {
                 self.unlink(other, back);
-                self.node_mut(other).links[usize::from(back)] = Some((id, r));
-                self.node_mut(id).links[usize::from(r)] = new;
+                self.nodes.get_mut(other).links[usize::from(back)] = Some((id, r));
+                self.nodes.get_mut(id).links[usize::from(r)] = new;
+                self.spoil(id);
+                self.spoil(other);
             }
         }
     }
@@ -133,7 +136,7 @@ impl Circuits {
         old: Option<(Id, u8)>,
         around: &dyn Surroundings,
     ) -> Option<(Id, u8)> {
-        let at = self.node(id).at;
+        let at = self.nodes.get(id).at;
         let Slot::Face(face) = at.slot else {
             return None;
         };
@@ -170,7 +173,8 @@ impl Circuits {
             link.filter(|_| is_open.unwrap_or(old == link))
         };
         link.filter(|(other, _)| {
-            let (Part::Wire(a), Part::Wire(b)) = (self.node(id).part, self.node(*other).part);
+            let (Part::Wire(a), Part::Wire(b)) =
+                (self.nodes.get(id).part, self.nodes.get(*other).part);
             joins(a, b)
         })
     }

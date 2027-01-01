@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use crate::geometry::{Place, Pos, Side, Slot};
 use crate::graph::{Circuits, Part, Surroundings};
+use crate::net::Port;
 use crate::wire::Wire;
 
 /// Everything is open unless said otherwise.
@@ -36,6 +37,19 @@ pub fn wires(at: impl IntoIterator<Item = Place>) -> Circuits {
         circuits.set_part(at, RED, &Flat::default());
     }
     circuits
+}
+
+/// Wires in a row along x.
+pub fn line(length: i32) -> Circuits {
+    wires((0..length).map(|x| floor(x, 0, 0)))
+}
+
+/// What the world gives the wire `x` of a row.
+pub fn port(x: i32) -> Port {
+    Port {
+        at: floor(x, 0, 0),
+        edge: None,
+    }
 }
 
 /// Numbers that look random and are the same in every run.
