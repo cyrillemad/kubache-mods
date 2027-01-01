@@ -1,6 +1,8 @@
 //! One tick of all circuits.
 
-use crate::gate::{Gate, Kind};
+use std::collections::BTreeSet;
+
+use crate::gate::{Gate, Kind, Memory};
 use crate::geometry::Place;
 use crate::graph::{Circuits, Id, Part};
 use crate::net::{SourceId, outside};
@@ -72,6 +74,11 @@ impl Circuits {
                 .filter_map(|id| Some((id, self.gate(id)?, self.given(id))))
                 .collect();
             for (id, gate, given) in read {
+                let node = self.nodes.get_mut(id);
+                let (at, memory) = (node.at, node.memory.as_mut().expect("a gate"));
+                if std::mem::replace(&mut memory.seen, given) != given {
+                    self.moved_gates.insert(at);
+                }
                 self.poke(id, gate, gate.is_on(given), now);
             }
         }
@@ -144,6 +151,7 @@ impl Circuits {
             }
         }
         self.lit.insert(at);
+        self.moved_gates.insert(at);
     }
 
     fn tell(&mut self) -> Vec<Change> {
@@ -204,8 +212,29 @@ impl Circuits {
         self.ids.get(&at).map_or(0, |id| self.outputs_of(*id))
     }
 
+    /// The edges of its face where the gate at `at` got a signal when it last looked.
+    pub fn inputs_on(&self, at: Place) -> u8 {
+        self.memory(at).map_or(0, |memory| memory.seen)
+    }
+
+    pub fn is_lit(&self, at: Place) -> bool {
+        self.memory(at).is_some_and(|memory| memory.is_lit)
+    }
+
+    fn memory(&self, at: Place) -> Option<&Memory> {
+        self.nodes.get(*self.ids.get(&at)?).memory.as_deref()
+    }
+
+    /// The gates with other `inputs_on` or `is_lit` than at the last call. One that is gone is
+    /// not named.
+    pub fn take_moved_gates(&mut self) -> BTreeSet<Place> {
+        let mut moved = std::mem::take(&mut self.moved_gates);
+        moved.retain(|at| self.ids.contains_key(at));
+        moved
+    }
+
     fn outputs_of(&self, id: Id) -> u8 {
-        let is_lit = |memory: &crate::gate::Memory| memory.is_lit;
+        let is_lit = |memory: &Memory| memory.is_lit;
         match self.gate(id) {
             Some(gate) if self.nodes.get(id).memory.as_deref().is_some_and(is_lit) => {
                 gate.outputs()
@@ -230,7 +259,9 @@ impl Circuits {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_world::{floor, line, port};
+    use crate::geometry::{Slot, edge};
+    use crate::net::Port;
+    use crate::test_world::{Flat, RED, floor, line, port};
 
     #[test]
     fn only_watched_cells_report_and_only_a_new_level() {
@@ -294,5 +325,91 @@ mod tests {
         circuits.set_input(port(0), 17);
         circuits.run(2);
         assert_eq!(circuits.take_strengths(), [(told[0].0, 17)]);
+    }
+
+    /// A buffer on the floor; what it reads is behind it, at edge 2.
+    fn buffer() -> (Circuits, Place, Port) {
+        let at = floor(0, 0, 0);
+        let gate = Gate {
+            kind: Kind::Buffer,
+            turn: 0,
+            mode: 0,
+        };
+        let mut circuits = Circuits::new();
+        circuits.set_part(at, Some(Part::Gate(gate)), &Flat::default());
+        circuits.run(0);
+        circuits.take_moved_gates();
+        (circuits, at, Port { at, edge: Some(2) })
+    }
+
+    #[test]
+    fn an_input_is_seen_at_once_and_the_output_after_the_delay() {
+        let (mut circuits, at, back) = buffer();
+        circuits.set_input(back, 255);
+        circuits.run(1);
+        assert_eq!(
+            (circuits.inputs_on(at), circuits.is_lit(at)),
+            (0b100, false)
+        );
+        assert_eq!(circuits.take_moved_gates(), BTreeSet::from([at]));
+        assert_eq!(circuits.take_moved_gates(), BTreeSet::new());
+        circuits.run(2);
+        assert_eq!(circuits.take_moved_gates(), BTreeSet::new());
+        circuits.run(3);
+        assert!(circuits.is_lit(at));
+        assert_eq!(circuits.take_moved_gates(), BTreeSet::from([at]));
+    }
+
+    #[test]
+    fn a_wire_taken_away_darkens_the_input() {
+        let (mut circuits, at, _) = buffer();
+        let Slot::Face(face) = at.slot else {
+            unreachable!()
+        };
+        let wire = Place {
+            pos: edge(face, 2).step(at.pos),
+            ..at
+        };
+        circuits.set_part(wire, RED, &Flat::default());
+        let source = Port {
+            at: wire,
+            edge: None,
+        };
+        circuits.set_input(source, 255);
+        circuits.run(1);
+        assert_eq!(circuits.inputs_on(at), 0b100);
+        circuits.take_moved_gates();
+        circuits.set_part(wire, None, &Flat::default());
+        circuits.settle(1);
+        assert_eq!(circuits.inputs_on(at), 0);
+        assert_eq!(circuits.take_moved_gates(), BTreeSet::from([at]));
+    }
+
+    #[test]
+    fn a_loaded_gate_knows_its_inputs() {
+        let (mut circuits, at, back) = buffer();
+        circuits.set_input(back, 255);
+        circuits.run(1);
+        let records = circuits.encode();
+        let records: Vec<&[u8]> = records.iter().map(|record| &record[..]).collect();
+        let (mut loaded, broken) = Circuits::decode(&records);
+        assert!(broken.is_empty());
+        loaded.run(2);
+        assert_eq!(loaded.inputs_on(at), 0b100);
+        assert_eq!(loaded.take_moved_gates(), BTreeSet::from([at]));
+    }
+
+    #[test]
+    fn a_quiet_gate_is_not_named() {
+        let (mut circuits, _, back) = buffer();
+        circuits.set_input(back, 255);
+        for now in 1..4 {
+            circuits.run(now);
+        }
+        circuits.take_moved_gates();
+        for now in 4..204 {
+            circuits.run(now);
+            assert!(circuits.take_moved_gates().is_empty());
+        }
     }
 }

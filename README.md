@@ -11,7 +11,7 @@ Gameplay extensions for the [Kubache engine](https://github.com/cyrillemad/kubac
 | Extension | Source | Current boundary |
 | --- | --- | --- |
 | [Climate](climate) | Rust rules, hooks and data | Separate built-in crate. Rules can be tested alone |
-| [Circuits](circuits) | Rust rules, hooks and data | Separate built-in crate. Rules can be tested alone |
+| [Circuits](circuits) | Rust rules, hooks and data: red alloy and insulated wires, 11 logic gates | Separate built-in crate. Rules can be tested alone. No recipes yet |
 | [Slim Title](slim-title) | Menus and player list | Optional built-in, enabled with `--features slim-title` in the composed game |
 | [Farmer's Delight](overlay/game/create-builtin/data/farmersdelight) | Recipes, items and crop data | Create hooks and a local external JAR |
 | [Drinks](overlay/game/create-builtin/assets/kubache_drinks) | Containers, models and recipes | Create hooks. Procedural sprites |

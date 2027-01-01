@@ -70,6 +70,8 @@ pub struct Circuits {
     pub(crate) to_tell: Vec<Id>,
     /// Gates that have switched since the last report.
     pub(crate) lit: BTreeSet<Place>,
+    /// Gates whose lights may have changed since they were last taken.
+    pub(crate) moved_gates: BTreeSet<Place>,
     /// Parts that touch something else since the last report.
     pub(crate) relinked: BTreeSet<Place>,
 }
@@ -183,7 +185,7 @@ impl Circuits {
     fn memory_for(&mut self, gate: Gate, old: Option<Node>) -> Memory {
         let mut memory = Memory::default();
         if let Some((Part::Gate(was), old)) = old.and_then(|old| Some((old.part, old.memory?))) {
-            memory.given = old.given;
+            (memory.given, memory.seen) = (old.given, old.seen);
             if was.kind == gate.kind {
                 (memory.is_lit, memory.was_on, memory.due) = (old.is_lit, old.was_on, old.due);
             }

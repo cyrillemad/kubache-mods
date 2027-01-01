@@ -21,7 +21,7 @@ The native Create code tracks 6.0.11. Its assets come from **6.0.10**. The [pack
 
 ## Our own pixels
 
-The wire textures of `circuits` are not from Project: Red. [`circuits/art/wires.py`](circuits/art/wires.py) draws them pixel by pixel, items and blocks, and can draw them again.
+The wire textures of `circuits` are not from Project: Red. [`circuits/art/wires.py`](circuits/art/wires.py) draws them pixel by pixel, items and blocks, and can draw them again. The plates and icons of the gates keep the look of the plates in Project: Red, but [`circuits/art/gates.py`](circuits/art/gates.py) draws them anew in the same way.
 
 ## Setup
 

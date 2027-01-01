@@ -1,4 +1,4 @@
-//! The light of the wires, drawn over their dark form. A section has one mesh whose corners name
+//! The light of the wires and gates, drawn over their dark form. A section has one mesh whose corners name
 //! the sources of their wire; the strengths of all sources are in one buffer. A signal that
 //! changes writes one number there, and the shader works out the same as `circuit_rules::net`.
 
@@ -223,11 +223,11 @@ fn build(
 ) -> Result<Option<Lit>, String> {
     let quads = client.quads(section, true).into_iter();
     let quads: Vec<_> = quads
-        .map(|(pos, look, quad)| (pos, look.clone(), quad))
+        .map(|seen| (seen.block, seen.look.clone(), seen.quad, seen.lamp))
         .collect();
     let (mut corners, mut pairs) = (Vec::new(), Vec::new());
     let mut last = None;
-    for (pos, look, quad) in quads {
+    for (pos, look, quad, lamp) in quads {
         let wire = (pos, look);
         if last.as_ref().is_none_or(|(known, _)| *known != wire) {
             let first = pairs.len() as u32;
@@ -240,6 +240,9 @@ fn build(
         if sources[1] == 0 {
             continue;
         }
+        // A wire has at most sixteen sources; over their count is the lamp of a gate, from 1.
+        let lamp = lamp.map_or(0, |lamp| u32::from(lamp) + 1);
+        let sources = [sources[0], sources[1] | lamp << 8];
         let out = vector(quad.side);
         let shade = 1.0 - 0.2 * out[0].abs() - 0.1 * out[2].abs() + 0.15 * out[1].min(0.0);
         for corner in quad.corners {

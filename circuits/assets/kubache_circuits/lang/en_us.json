@@ -16,5 +16,18 @@
   "item.kubache_circuits.brown_insulated_wire": "Brown Insulated Wire",
   "item.kubache_circuits.green_insulated_wire": "Green Insulated Wire",
   "item.kubache_circuits.red_insulated_wire": "Red Insulated Wire",
-  "item.kubache_circuits.black_insulated_wire": "Black Insulated Wire"
+  "item.kubache_circuits.black_insulated_wire": "Black Insulated Wire",
+  "item.kubache_circuits.or_gate": "OR Gate",
+  "item.kubache_circuits.nor_gate": "NOR Gate",
+  "item.kubache_circuits.not_gate": "NOT Gate",
+  "item.kubache_circuits.and_gate": "AND Gate",
+  "item.kubache_circuits.nand_gate": "NAND Gate",
+  "item.kubache_circuits.xor_gate": "XOR Gate",
+  "item.kubache_circuits.xnor_gate": "XNOR Gate",
+  "item.kubache_circuits.buffer_gate": "Buffer Gate",
+  "item.kubache_circuits.multiplexer_gate": "Multiplexer",
+  "item.kubache_circuits.pulse_former_gate": "Pulse Former",
+  "item.kubache_circuits.repeater_gate": "Repeater Gate",
+  "message.kubache_circuits.delay": "Delay: %s ticks",
+  "message.kubache_circuits.mode": "Mode %s of %s"
 }

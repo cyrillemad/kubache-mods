@@ -1,4 +1,4 @@
-//! The wires a client knows of, and their form in the mesh of each chunk section. That mesh never
+//! The wires and gates a client knows of, and their form in the mesh of each chunk section. That mesh never
 //! changes with a signal: see `glow`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -6,14 +6,15 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 use circuit_rules::geometry::{Pos, Side, Slot, edge};
-use circuit_rules::wire::Wire;
+use circuit_rules::graph::Part;
 use mod_api::{
     ClientHost, Direction, Identifier, LightLayer, RegisterSpriteSourcesEvent, SectionGeometry,
     SectionGeometryContext, SectionQuad, SpriteSourceOutput,
 };
 
-use crate::net::{GONE, Look, Looks, Strengths};
-use crate::parts::{WIRES, height, item_id, wire};
+use crate::net::{GONE, Look, Looks, Strengths, part_of};
+use crate::parts::{WIRES, height, item_id, number, wire};
+use crate::plate::{self, Patch, patches};
 use crate::shape::{Form, Quad, quads};
 use crate::world::direction;
 
@@ -43,11 +44,22 @@ static CLIENT: Mutex<Option<Client>> = Mutex::new(None);
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Drawn {
     block: Pos,
-    wire: u8,
+    /// Its number among `sprites`.
+    sprite: usize,
     /// In blocks from the lowest corner of the section.
     corners: [[f32; 3]; 4],
     pixels: [[f32; 2]; 4],
     side: Side,
+}
+
+/// A rectangle of a part that is seen in a section.
+pub struct Seen<'a> {
+    pub block: Pos,
+    pub look: &'a Look,
+    pub part: Part,
+    pub quad: Quad,
+    /// Of a gate, what lights it.
+    pub lamp: Option<u8>,
 }
 
 /// What the threads that build meshes read.
@@ -59,12 +71,6 @@ fn lock() -> MutexGuard<'static, Option<Client>> {
 
 pub fn with<R>(f: impl FnOnce(&mut Client) -> R) -> R {
     f(lock().get_or_insert_default())
-}
-
-/// A later server may have more wires.
-fn known_wire(number: u8) -> Option<Wire> {
-    let number = usize::from(number);
-    (number < WIRES).then(|| wire(number))
 }
 
 pub fn section(pos: Pos) -> Section {
@@ -141,7 +147,8 @@ impl Client {
     fn touch(&mut self, (pos, slot): (Pos, Slot), look: &Look) {
         self.dirty.insert(section(pos));
         if let Slot::Face(face) = slot {
-            let round = (0..4).filter(|r| look.arms >> (r + 4) & 1 == 1);
+            let round = part_of(look).map_or(0, |(_, round)| round);
+            let round = (0..4).filter(|r| round >> r & 1 == 1);
             self.dirty
                 .extend(round.map(|r| section(edge(face, r).step(pos))));
         }
@@ -189,40 +196,59 @@ impl Client {
         let Slot::Face(face) = slot else {
             return None;
         };
+        let (Part::Wire(wire), round) = part_of(look)? else {
+            return None;
+        };
         let wires = self.wires.get(&section(pos))?;
-        let round = look.arms >> 4;
         let inside = std::array::from_fn(|r| {
             let is_open = (look.arms & !round) >> r & 1 == 1;
             let other = wires.get(&(pos, Slot::Face(edge(face, r as u8))));
             let other = other.filter(|_| is_open)?;
-            Some((height(known_wire(other.wire)?) * 16.0) as f32)
+            Some((height(part_of(other)?.0) * 16.0) as f32)
         });
         Some(Form {
             face,
-            wire: known_wire(look.wire)?,
+            wire,
             arms: look.arms & 15,
             round,
             inside,
         })
     }
 
-    /// The rectangles of the wires seen in a section, each with its block and its look.
-    pub fn quads(&self, of: Section, is_glow: bool) -> Vec<(Pos, &Look, Quad)> {
+    /// The rectangles of one part, and what lights them if it is a gate.
+    fn patches(&self, at: (Pos, Slot), look: &Look, part: Part, is_glow: bool) -> Vec<Patch> {
+        match (part, at.1) {
+            (Part::Gate(gate), Slot::Face(face)) => patches(face, gate, is_glow),
+            _ => {
+                let quads = self.form(at, look).map(|form| quads(&form, is_glow));
+                let quads = quads.into_iter().flatten();
+                quads.map(|quad| Patch { quad, lamp: None }).collect()
+            }
+        }
+    }
+
+    /// The rectangles of all that is seen in a section.
+    pub fn quads(&self, of: Section, is_glow: bool) -> Vec<Seen<'_>> {
         let mut all = Vec::new();
         let beside = Side::ALL.map(|side| side.step(of));
         for (n, from) in [of].into_iter().chain(beside).enumerate() {
             for (at, look) in self.wires.get(&from).into_iter().flatten() {
-                if n > 0 && look.arms >> 4 == 0 {
-                    continue;
-                }
-                let Some(form) = self.form(*at, look) else {
+                let Some((part, _)) = part_of(look).filter(|(_, round)| n == 0 || *round != 0)
+                else {
                     continue;
                 };
-                let here = quads(&form, is_glow).into_iter().filter(|quad| {
-                    let block = quad.beyond.map_or(at.0, |side| side.step(at.0));
-                    section(block) == of
+                let patches = self.patches(*at, look, part, is_glow).into_iter();
+                let here = patches.filter(|patch| {
+                    let beyond = patch.quad.beyond;
+                    section(beyond.map_or(at.0, |side| side.step(at.0))) == of
                 });
-                all.extend(here.map(|quad| (at.0, look, quad)));
+                all.extend(here.map(|Patch { quad, lamp }| Seen {
+                    block: at.0,
+                    look,
+                    part,
+                    quad,
+                    lamp,
+                }));
             }
         }
         all
@@ -230,15 +256,19 @@ impl Client {
 
     fn drawn(&self, of: Section) -> Vec<Drawn> {
         let quads = self.quads(of, false).into_iter();
-        let drawn = quads.map(|(block, look, quad)| Drawn {
-            block,
-            wire: look.wire,
-            corners: quad.corners.map(|corner| {
-                std::array::from_fn(|i| (block[i] - of[i] * 16) as f32 + corner[i] / 16.0)
-            }),
-            pixels: quad.pixels,
-            side: quad.side,
-        });
+        let drawn = quads.map(
+            |Seen {
+                 block, part, quad, ..
+             }| Drawn {
+                block,
+                sprite: sprite_of(part),
+                corners: quad.corners.map(|corner| {
+                    std::array::from_fn(|i| (block[i] - of[i] * 16) as f32 + corner[i] / 16.0)
+                }),
+                pixels: quad.pixels,
+                side: quad.side,
+            },
+        );
         drawn.collect()
     }
 }
@@ -271,9 +301,21 @@ pub fn tick(host: &mut dyn ClientHost) {
     }
 }
 
+/// The wires in the order of their items, then the gates in each of their modes.
 fn sprites() -> impl Iterator<Item = String> {
-    let ids = (0..WIRES).map(|n| item_id(wire(n)));
-    ids.map(|id| id.replacen(':', ":block/wire/", 1))
+    let ids = (0..WIRES).map(|n| item_id(Part::Wire(wire(n))));
+    let wires = ids.map(|id| id.replacen(':', ":block/wire/", 1));
+    wires.chain(plate::all().map(|(kind, mode)| {
+        let name = plate::name(kind);
+        format!("kubache_circuits:block/gate/{name}_{mode}")
+    }))
+}
+
+fn sprite_of(part: Part) -> usize {
+    match part {
+        Part::Wire(_) => number(part),
+        Part::Gate(gate) => WIRES + plate::index(gate.kind, gate.mode),
+    }
 }
 
 /// The block atlas has only the textures that a model names, and those of a mod's own source.
@@ -291,7 +333,7 @@ pub fn register_sprites(event: &mut RegisterSpriteSourcesEvent<'_>) {
     });
 }
 
-/// Adds the wires to the meshes of the sections.
+/// Adds the wires and gates to the meshes of the sections.
 pub struct Wires {
     sprites: Vec<String>,
 }
@@ -323,7 +365,7 @@ impl SectionGeometry for Wires {
             lit = Some((quad.block, light));
             let side: Direction = direction(quad.side);
             let shade = (context.level().shade(side) * 255.0) as u32;
-            let Some(sprite) = self.sprites.get(usize::from(quad.wire)) else {
+            let Some(sprite) = self.sprites.get(quad.sprite) else {
                 continue;
             };
             let is_added = context.add(
@@ -347,6 +389,7 @@ impl SectionGeometry for Wires {
 mod tests {
     use super::*;
     use crate::net::Source;
+    use circuit_rules::gate::{Gate, Kind};
 
     fn look(x: i32, arms: u8) -> Look {
         Look {
@@ -420,14 +463,20 @@ mod tests {
     }
 
     #[test]
-    fn every_wire_has_its_textures() {
+    fn every_part_has_its_textures() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let root = root.join("../../mods/circuits/assets/kubache_circuits/textures");
         for sprite in Wires::new().sprites {
             let (_, path) = sprite.split_once(':').unwrap();
             let name = path.rsplit('/').next().unwrap();
             assert!(root.join(format!("{path}.png")).exists(), "{path}");
-            assert!(root.join(format!("item/{name}.png")).exists(), "{name}");
+            if path.starts_with("block/wire/") {
+                assert!(root.join(format!("item/{name}.png")).exists(), "{name}");
+            }
+        }
+        for n in 0..crate::parts::PARTS {
+            let item = item_id(crate::parts::part(n)).replacen("kubache_circuits:", "item/", 1);
+            assert!(root.join(format!("{item}.png")).exists(), "{item}");
         }
     }
 
@@ -447,5 +496,68 @@ mod tests {
         client.hear_looks(looks("a:one", true, Vec::new()));
         client.enter("a:two".to_owned());
         assert!(client.dirty.contains(&HERE) && client.dull.contains(&HERE));
+    }
+
+    fn gate(x: i32, turn: u8, face: Side) -> Look {
+        let gate = Part::Gate(Gate {
+            kind: Kind::Repeater,
+            turn,
+            mode: 5,
+        });
+        Look {
+            place: (x << 8) as u16 | face as u16,
+            wire: number(gate) as u8,
+            arms: turn | 5 << 2,
+            ..look(x, 0)
+        }
+    }
+
+    #[test]
+    fn a_signal_does_not_mesh_a_gate_again() {
+        let mut client = Client::default();
+        client.hear_looks(looks("a:one", true, vec![gate(3, 1, Side::Down)]));
+        client.dirty.clear();
+        client.dull.clear();
+        for value in [1, 255, 0] {
+            client.hear_strengths(&Strengths {
+                dimension: "a:one".to_owned(),
+                sources: vec![Source { id: 77, value }],
+            });
+        }
+        assert!(client.dirty.is_empty() && client.dull.is_empty());
+        let glow = client.quads(HERE, true);
+        assert!(!glow.is_empty() && glow.iter().all(|lit| lit.lamp.is_some()));
+    }
+
+    #[test]
+    fn a_turned_gate_is_drawn_again() {
+        let mut client = Client::default();
+        client.hear_looks(looks("a:one", true, vec![gate(3, 1, Side::Down)]));
+        let before = client.drawn(HERE);
+        client.dirty.clear();
+        client.hear_looks(looks("a:one", false, vec![gate(3, 2, Side::Down)]));
+        assert!(client.dirty.contains(&HERE));
+        assert_ne!(client.drawn(HERE), before);
+        // Its turn and mode are no corners to go round.
+        assert_eq!(client.dirty.len(), 1);
+    }
+
+    #[test]
+    fn a_wire_up_a_wall_stops_at_the_plate() {
+        let mut client = Client::default();
+        let wall = Side::North;
+        let down = circuit_rules::geometry::edge_towards(wall, Side::Down).unwrap();
+        let wire = Look {
+            place: (3 << 8) as u16 | wall as u16,
+            ..look(3, 1 << down)
+        };
+        client.hear_looks(looks(
+            "a:one",
+            true,
+            vec![gate(3, 0, Side::Down), wire.clone()],
+        ));
+        let at = wire.at([0, 0]).unwrap();
+        let form = client.form(at, &wire).unwrap();
+        assert_eq!(form.inside[usize::from(down)], Some(2.0));
     }
 }

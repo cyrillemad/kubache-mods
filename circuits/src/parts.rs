@@ -1,8 +1,12 @@
-//! What one wiring block holds: up to six wires on its sides and one in the middle.
+//! What one wiring block holds: up to six wires and gates on its sides and one wire in the middle.
 
+use circuit_rules::gate::{Gate, Kind};
 use circuit_rules::geometry::{Side, Slot, edge};
+use circuit_rules::graph::Part;
 use circuit_rules::wire::Wire;
 use mod_api::{Compound, Tag};
+
+use crate::plate;
 
 /// The colours in the order of `Wire::Insulated`.
 pub const COLOURS: [&str; 16] = [
@@ -26,6 +30,8 @@ pub const COLOURS: [&str; 16] = [
 
 /// How many kinds of wire there are.
 pub const WIRES: usize = 1 + COLOURS.len();
+/// How many kinds of part there are.
+pub const PARTS: usize = WIRES + Kind::ALL.len();
 
 /// The wires in the order of their items.
 pub fn wire(number: usize) -> Wire {
@@ -35,17 +41,34 @@ pub fn wire(number: usize) -> Wire {
     }
 }
 
-pub fn number(wire: Wire) -> usize {
-    match wire {
-        Wire::RedAlloy => 0,
-        Wire::Insulated(colour) => usize::from(colour) + 1,
+/// The parts in the order of their items: the wires, then the gates as they are when just made.
+pub fn part(number: usize) -> Part {
+    match number.checked_sub(WIRES) {
+        None => Part::Wire(wire(number)),
+        Some(n) => Part::Gate(Gate {
+            kind: Kind::ALL[n],
+            turn: 0,
+            mode: 0,
+        }),
     }
 }
 
-pub fn item_id(wire: Wire) -> String {
-    match wire {
-        Wire::RedAlloy => "kubache_circuits:red_alloy_wire".to_owned(),
-        Wire::Insulated(colour) => {
+pub fn number(part: Part) -> usize {
+    match part {
+        Part::Wire(Wire::RedAlloy) => 0,
+        Part::Wire(Wire::Insulated(colour)) => usize::from(colour) + 1,
+        Part::Gate(gate) => {
+            let before = Kind::ALL.into_iter().take_while(|kind| *kind != gate.kind);
+            WIRES + before.count()
+        }
+    }
+}
+
+pub fn item_id(part: Part) -> String {
+    match part {
+        Part::Gate(gate) => format!("kubache_circuits:{}_gate", plate::name(gate.kind)),
+        Part::Wire(Wire::RedAlloy) => "kubache_circuits:red_alloy_wire".to_owned(),
+        Part::Wire(Wire::Insulated(colour)) => {
             let colour = COLOURS[usize::from(colour)];
             format!("kubache_circuits:{colour}_insulated_wire")
         }
@@ -53,10 +76,10 @@ pub fn item_id(wire: Wire) -> String {
 }
 
 /// How far it stands out from its face, in blocks.
-pub fn height(wire: Wire) -> f64 {
-    match wire {
-        Wire::RedAlloy => 2.0 / 16.0,
-        Wire::Insulated(_) => 3.0 / 16.0,
+pub fn height(part: Part) -> f64 {
+    match part {
+        Part::Gate(_) | Part::Wire(Wire::RedAlloy) => 2.0 / 16.0,
+        Part::Wire(Wire::Insulated(_)) => 3.0 / 16.0,
     }
 }
 
@@ -76,10 +99,10 @@ fn slot(index: usize) -> Slot {
         .map_or(Slot::Center, |s| Slot::Face(*s))
 }
 
-/// A wire and how it looks. Bit `r` stands for edge `r` of its face.
+/// A part and how it looks. Bit `r` stands for edge `r` of its face. A gate has no arms.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Laid {
-    pub wire: Wire,
+    pub part: Part,
     /// The edges that it reaches to.
     pub arms: u8,
     /// Those of them where it goes on round an outer corner.
@@ -87,9 +110,9 @@ pub struct Laid {
 }
 
 impl Laid {
-    pub fn new(wire: Wire) -> Self {
+    pub fn new(part: Part) -> Self {
         Laid {
-            wire,
+            part,
             arms: 0,
             round: 0,
         }
@@ -107,9 +130,19 @@ impl Laid {
             return None;
         };
         let id = id.to_string_lossy();
-        let wire = (0..WIRES).map(wire).find(|wire| item_id(*wire) == id)?;
+        let mut part = (0..PARTS).map(part).find(|part| item_id(*part) == id)?;
+        if let Part::Gate(gate) = &mut part {
+            let number = |key: &str| match data.get(&key.into()) {
+                Some(Tag::Byte(number)) => u8::try_from(*number).ok(),
+                _ => Some(0),
+            };
+            (gate.turn, gate.mode) = (number("turn")?, number("mode")?);
+            if gate.turn > 3 || gate.mode >= gate.modes() {
+                return None;
+            }
+        }
         Some(Laid {
-            wire,
+            part,
             arms: bits("arms"),
             round: bits("round"),
         })
@@ -117,9 +150,14 @@ impl Laid {
 
     fn write(self) -> Tag {
         let mut data = Compound::new();
-        data.insert("id".into(), Tag::String(item_id(self.wire).as_str().into()));
-        data.insert("arms".into(), Tag::Byte(self.arms as i8));
-        data.insert("round".into(), Tag::Byte(self.round as i8));
+        data.insert("id".into(), Tag::String(item_id(self.part).as_str().into()));
+        let (first, second) = match self.part {
+            Part::Wire(_) => (("arms", self.arms), ("round", self.round)),
+            Part::Gate(gate) => (("turn", gate.turn), ("mode", gate.mode)),
+        };
+        for (key, number) in [first, second] {
+            data.insert(key.into(), Tag::Byte(number as i8));
+        }
         Tag::Compound(data)
     }
 }
@@ -136,7 +174,7 @@ pub struct Parts {
     held: [Option<Held>; 7],
 }
 
-/// There is a part already.
+/// There is a part already, or a gate on the side beside is in the way of this one.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Taken;
 
@@ -176,12 +214,18 @@ impl Parts {
         slots.filter_map(|slot| Some((slot, self.part(slot)?)))
     }
 
-    pub fn put(&mut self, at: Slot, wire: Wire) -> Result<(), Taken> {
+    pub fn put(&mut self, at: Slot, part: Part) -> Result<(), Taken> {
+        let is_gate = |part: Option<Laid>| part.is_some_and(|p| matches!(p.part, Part::Gate(_)));
+        if let (Part::Gate(_), Slot::Face(face)) = (part, at)
+            && (0..4).any(|r| is_gate(self.part(Slot::Face(edge(face, r)))))
+        {
+            return Err(Taken);
+        }
         let held = &mut self.held[index(at)];
         if held.is_some() {
             return Err(Taken);
         }
-        *held = Some(Held::Laid(Laid::new(wire)));
+        *held = Some(Held::Laid(Laid::new(part)));
         Ok(())
     }
 
@@ -190,6 +234,21 @@ impl Parts {
         let laid = self.part(at)?;
         self.held[index(at)] = None;
         Some(laid)
+    }
+
+    /// Turns a gate or sets it to another mode; `false` if there is no gate of this kind.
+    pub fn replace(&mut self, at: Slot, part: Part) -> bool {
+        let Some(Held::Laid(laid)) = &mut self.held[index(at)] else {
+            return false;
+        };
+        let is_same = match (laid.part, part) {
+            (Part::Gate(old), Part::Gate(new)) => old.kind == new.kind,
+            _ => false,
+        };
+        if is_same {
+            laid.part = part;
+        }
+        is_same
     }
 
     /// Changes how the part at `at` looks; whether it did.
@@ -210,6 +269,14 @@ impl Parts {
         self.all().flat_map(|(at, laid)| boxes(at, laid)).collect()
     }
 
+    /// The boxes that stop who walks there.
+    pub fn collision(&self) -> Vec<[f64; 6]> {
+        let gates = self
+            .all()
+            .filter(|(_, laid)| matches!(laid.part, Part::Gate(_)));
+        gates.flat_map(|(at, laid)| boxes(at, laid)).collect()
+    }
+
     /// The part that has this point, from the corner of the block.
     pub fn hit(&self, point: [f64; 3]) -> Option<Slot> {
         let holds =
@@ -228,14 +295,17 @@ pub fn axis(side: Side) -> (usize, bool) {
 const NEAR: f64 = 4.0 / 16.0;
 const FAR: f64 = 12.0 / 16.0;
 
-/// One bar along each way that the wire goes, both through the middle.
+/// The plate of a gate, or a bar along each way that a wire goes, both through the middle.
 fn boxes(at: Slot, laid: Laid) -> Vec<[f64; 6]> {
     let Slot::Face(face) = at else {
         return vec![[NEAR, NEAR, NEAR, FAR, FAR, FAR]];
     };
     let (normal, is_far) = axis(face);
-    let height = height(laid.wire);
-    let mut middle = [NEAR, NEAR, NEAR, FAR, FAR, FAR];
+    let height = height(laid.part);
+    let mut middle = match laid.part {
+        Part::Wire(_) => [NEAR, NEAR, NEAR, FAR, FAR, FAR],
+        Part::Gate(_) => [0.0, 0.0, 0.0, 1.0, 1.0, 1.0],
+    };
     (middle[normal], middle[normal + 3]) = if is_far {
         (1.0 - height, 1.0)
     } else {
@@ -265,7 +335,7 @@ fn boxes(at: Slot, laid: Laid) -> Vec<[f64; 6]> {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use std::path::{Path, PathBuf};
 
     use serde_json::Value;
@@ -278,7 +348,7 @@ mod tests {
     fn full() -> Parts {
         let mut parts = Parts::default();
         for (i, side) in Side::ALL.into_iter().enumerate() {
-            parts.put(Slot::Face(side), wire(i * 3)).unwrap();
+            parts.put(Slot::Face(side), part(i * 3)).unwrap();
         }
         parts
     }
@@ -297,11 +367,11 @@ mod tests {
     }
 
     #[test]
-    fn every_wire_has_its_own_number_and_item() {
-        let ids: std::collections::BTreeSet<_> = (0..WIRES).map(|n| item_id(wire(n))).collect();
-        assert_eq!(ids.len(), WIRES);
-        for n in 0..WIRES {
-            assert_eq!(number(wire(n)), n);
+    fn every_part_has_its_own_number_and_item() {
+        let ids: std::collections::BTreeSet<_> = (0..PARTS).map(|n| item_id(part(n))).collect();
+        assert_eq!(ids.len(), PARTS);
+        for n in 0..PARTS {
+            assert_eq!(number(part(n)), n);
         }
     }
 
@@ -317,7 +387,7 @@ mod tests {
         assert_eq!(parts.part(FLOOR), None);
         assert!(parts.outline().is_empty());
         // Nothing goes in its place, nothing takes it out, and the block is not empty.
-        assert_eq!(parts.put(FLOOR, Wire::RedAlloy), Err(Taken));
+        assert_eq!(parts.put(FLOOR, Part::Wire(Wire::RedAlloy)), Err(Taken));
         assert_eq!(parts.take(FLOOR), None);
         assert!(!parts.is_empty());
         parts.write(&mut data);
@@ -327,9 +397,12 @@ mod tests {
     #[test]
     fn two_changes_at_one_place_give_one_item() {
         let mut parts = Parts::default();
-        assert_eq!(parts.put(FLOOR, Wire::RedAlloy), Ok(()));
-        assert_eq!(parts.put(FLOOR, Wire::Insulated(3)), Err(Taken));
-        assert_eq!(parts.take(FLOOR), Some(Laid::new(Wire::RedAlloy)));
+        assert_eq!(parts.put(FLOOR, Part::Wire(Wire::RedAlloy)), Ok(()));
+        assert_eq!(parts.put(FLOOR, Part::Wire(Wire::Insulated(3))), Err(Taken));
+        assert_eq!(
+            parts.take(FLOOR),
+            Some(Laid::new(Part::Wire(Wire::RedAlloy)))
+        );
         assert_eq!(parts.take(FLOOR), None);
         assert!(parts.is_empty());
     }
@@ -340,7 +413,7 @@ mod tests {
         for side in Side::ALL {
             // The middle of the top of the wire on this side.
             let (axis, is_far) = axis(side);
-            let height = height(parts.part(Slot::Face(side)).unwrap().wire);
+            let height = height(parts.part(Slot::Face(side)).unwrap().part);
             let mut point = [0.5; 3];
             point[axis] = if is_far { 1.0 - height } else { height };
             assert_eq!(parts.hit(point), Some(Slot::Face(side)), "{side:?}");
@@ -351,7 +424,7 @@ mod tests {
     #[test]
     fn a_wire_is_as_long_as_its_links() {
         let mut parts = Parts::default();
-        parts.put(FLOOR, Wire::RedAlloy).unwrap();
+        parts.put(FLOOR, Part::Wire(Wire::RedAlloy)).unwrap();
         let top = 2.0 / 16.0;
         assert_eq!(parts.outline(), [[0.25, 0.0, 0.25, 0.75, top, 0.75]]);
         let east = circuit_rules::geometry::edge_towards(Side::Down, Side::East).unwrap();
@@ -367,7 +440,77 @@ mod tests {
         assert_eq!(bars.len(), 2);
     }
 
-    fn folder() -> PathBuf {
+    #[test]
+    fn gates_survive_their_data() {
+        let gate = Part::Gate(Gate {
+            kind: Kind::Repeater,
+            turn: 3,
+            mode: 8,
+        });
+        let mut parts = Parts::default();
+        parts.put(FLOOR, gate).unwrap();
+        let mut data = Compound::new();
+        parts.write(&mut data);
+        assert_eq!(Parts::read(&data).part(FLOOR).unwrap().part, gate);
+    }
+
+    #[test]
+    fn a_gate_of_a_later_version_stays_as_it_was() {
+        for (turn, mode) in [(0, 9), (4, 0), (-1, 0)] {
+            let mut gate = Compound::new();
+            let id = Tag::String("kubache_circuits:repeater_gate".into());
+            gate.insert("id".into(), id);
+            gate.insert("turn".into(), Tag::Byte(turn));
+            gate.insert("mode".into(), Tag::Byte(mode));
+            let mut data = Compound::new();
+            data.insert("down".into(), Tag::Compound(gate));
+            let old = data.clone();
+            let parts = Parts::read(&data);
+            assert_eq!(parts.part(FLOOR), None);
+            parts.write(&mut data);
+            assert_eq!(data, old);
+        }
+    }
+
+    #[test]
+    fn two_gates_do_not_share_an_edge() {
+        let gate = part(WIRES);
+        let mut parts = Parts::default();
+        parts.put(FLOOR, gate).unwrap();
+        assert_eq!(parts.put(Slot::Face(Side::North), gate), Err(Taken));
+        assert_eq!(parts.put(Slot::Face(Side::North), part(0)), Ok(()));
+        assert_eq!(parts.put(ROOF, gate), Ok(()));
+    }
+
+    #[test]
+    fn only_gates_stop_a_player() {
+        let mut parts = Parts::default();
+        parts.put(ROOF, part(0)).unwrap();
+        assert!(parts.collision().is_empty());
+        parts.put(FLOOR, part(WIRES)).unwrap();
+        let plate = [0.0, 0.0, 0.0, 1.0, 2.0 / 16.0, 1.0];
+        assert_eq!(parts.collision(), [plate]);
+        assert!(parts.outline().contains(&plate));
+    }
+
+    #[test]
+    fn replace_keeps_to_its_own_kind() {
+        let gate = |kind, turn| {
+            Part::Gate(Gate {
+                kind,
+                turn,
+                mode: 0,
+            })
+        };
+        let mut parts = Parts::default();
+        assert!(!parts.replace(FLOOR, gate(Kind::Or, 1)));
+        parts.put(FLOOR, gate(Kind::Or, 0)).unwrap();
+        assert!(!parts.replace(FLOOR, gate(Kind::Nor, 1)));
+        assert!(parts.replace(FLOOR, gate(Kind::Or, 1)));
+        assert_eq!(parts.part(FLOOR).unwrap().part, gate(Kind::Or, 1));
+    }
+
+    pub fn folder() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mods/circuits")
     }
 
@@ -377,7 +520,7 @@ mod tests {
     }
 
     fn names() -> impl Iterator<Item = String> {
-        (0..WIRES).map(|n| item_id(wire(n)).split_once(':').unwrap().1.to_owned())
+        (0..PARTS).map(|n| item_id(part(n)).split_once(':').unwrap().1.to_owned())
     }
 
     #[test]
