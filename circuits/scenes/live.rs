@@ -406,7 +406,7 @@ impl Live for Wired {
             let (axis, h) = (side as usize / 2, height(part));
             // Sides go down, up, north, south, west, east.
             let axis = [1, 2, 0][axis];
-            if side as usize % 2 == 0 {
+            if (side as usize).is_multiple_of(2) {
                 high[axis] = h;
             } else {
                 low[axis] = 1.0 - h;
