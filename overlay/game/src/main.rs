@@ -3,7 +3,8 @@
 //!
 //! The built-in's package folder (manifest, data/, assets/) must sit beside the executable under
 //! `sunrise-native-mods/create/`; tools/stage_create.py puts it there. The manifest is read from
-//! that folder at start (the host checks the built-in against the same file), so editing
+//! that folder at start (the host checks the built-in against the same file), or from the archive
+//! `create.smod` in its place (`stage_create.py --pack`, what players get), so editing
 //! game/create-builtin.toml needs a restage, not a rebuild. With `--features slim-title` the demo
 //! mod mods/slim-title is linked in too, staged under `sunrise-native-mods/slim_title/`.
 //! The climate mod is always linked, staged under `sunrise-native-mods/kubache_climate/`.
@@ -11,19 +12,15 @@
 
 mod links;
 
-use std::path::PathBuf;
-
 /// The game identity marker for launcher imports, retained by `main` (as in sunrise-official).
 static GAME_IDENTITY: [u8; sunrise_game::GAME_IDENTITY.len()] = sunrise_game::GAME_IDENTITY;
 
-/// The staged manifest of built-in `id`: `<exe dir>/sunrise-native-mods/<id>/sunrise-mod.toml`.
+/// The staged manifest of built-in `id`: `sunrise-mod.toml` in `<exe dir>/sunrise-native-mods/`, from
+/// the archive `<id>.smod` or the folder `<id>/`.
 fn staged_manifest(id: &str) -> &'static str {
-    let path: PathBuf = std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(|dir| dir.join("sunrise-native-mods").join(id).join("sunrise-mod.toml")))
-        .expect("the executable's folder");
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| {
-        eprintln!("kubache: {}: {e} (run tools/stage_create.py)", path.display());
+    let exe = std::env::current_exe().expect("the executable's path");
+    let text = sunrise_mod_package::packages::staged_builtin_manifest(&exe, id).unwrap_or_else(|e| {
+        eprintln!("kubache: {e} (run tools/stage_create.py)");
         std::process::exit(1);
     });
     Box::leak(text.into_boxed_str())
