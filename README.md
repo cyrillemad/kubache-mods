@@ -20,7 +20,7 @@ Gameplay extensions for the [Kubache engine](https://github.com/cyrillemad/kubac
 
 This profile enables Diesel Generators and Ore Excavation together using the Create wrapper’s `addons` feature and supplies their JAR pins. Both still share the engine source tables with Create. Treat the extensions as a group until the remaining hooks are independently selectable.
 
-[Download all required Minecraft and mod assets](ASSETS.md)
+[Download all required Minecraft and mod assets](ASSETS.md) · [Contributing](CONTRIBUTING.md)
 
 ## Work locally
 
