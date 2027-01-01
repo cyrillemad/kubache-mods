@@ -7,6 +7,7 @@ use circuit_rules::geometry::{Place, Pos};
 use circuit_rules::graph::{Circuits, Surroundings};
 use mod_api::{HostBlockStates, LevelRef, ServerHost, StateCollision};
 
+use crate::net::Told;
 use crate::place;
 
 pub const OVERWORLD: &str = "minecraft:overworld";
@@ -26,6 +27,9 @@ pub struct State {
     pub joined: HashMap<Place, u8>,
     /// Ticks that ended before the world and the circuits had agreed.
     pub late: u64,
+    /// Wires to be drawn in another way, or gone.
+    pub looks: BTreeSet<Place>,
+    pub told: Told,
     /// The time of this tick. `None`: the world stands still.
     pub now: Option<u64>,
     /// The dimensions whose circuits have had this tick.

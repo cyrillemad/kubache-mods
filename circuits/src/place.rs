@@ -7,14 +7,15 @@ use circuit_rules::geometry::{Place, Pos, Side, Slot};
 use circuit_rules::graph::{Part, Surroundings};
 use circuit_rules::wire::Wire;
 use mod_api::{
-    BlockChangedEvent, BlockEntityPart, BlockEntityRef, BlockEntityShapes,
-    BlockEntityUpdateTagEvent, BlockFace, BlockKey, BlockPart, BlockPos, BlockSignalEvent,
-    BlockState, BlockUpdateFlags, ClipBlock, ClipFluid, ClipOutcome, CloneItemStackEvent,
-    CollisionContext, Compound, CreativeTabEditError, CreativeTabOutput, CreativeTabPlacement,
-    CreativeTabVisibility, Host, HostBlockStates, HostSide, InteractionResult, IsSignalSourceEvent,
-    ItemKey, ItemPart, ItemStack, LevelHost, LevelRandomHost, LevelRef, LevelWriteHost,
-    NeighborChangedEvent, OnDestroyedByPlayerEvent, PlayerRef, PreRemoveSideEffectsEvent,
-    Registrar, ServerHost, SoundSource, SupportType, UseOnEvent,
+    BlockChangedEvent, BlockEntityLoadAdditionalEvent, BlockEntityPart, BlockEntityRef,
+    BlockEntityShapes, BlockEntityUpdateTagEvent, BlockFace, BlockKey, BlockPart, BlockPos,
+    BlockSignalEvent, BlockState, BlockUpdateFlags, ClipBlock, ClipFluid, ClipOutcome,
+    CloneItemStackEvent, CollisionContext, Compound, CreativeTabEditError, CreativeTabOutput,
+    CreativeTabPlacement, CreativeTabVisibility, Host, HostBlockStates, HostSide,
+    InteractionResult, IsSignalSourceEvent, ItemKey, ItemPart, ItemStack, LevelHost,
+    LevelRandomHost, LevelRef, LevelWriteHost, NeighborChangedEvent, OnDestroyedByPlayerEvent,
+    PlayerRef, PreRemoveSideEffectsEvent, Registrar, ServerHost, SoundSource, SupportType,
+    UseOnEvent,
 };
 
 use crate::parts::{self, Parts, WIRES};
@@ -253,6 +254,7 @@ fn agree(
         }
         state.graph(dim).set_part(at, part, around);
         state.joined.remove(&at);
+        state.looks.insert(at);
         state.disturbed.insert((dim, pos));
         state.heard.insert((dim, pos));
         changed += 1;
@@ -395,6 +397,12 @@ fn arms(at: Place, touched: [Option<Place>; 4]) -> (u8, u8) {
     (arms, round)
 }
 
+/// The edges that the wire at `at` reaches to, and those where it goes round a corner.
+pub fn reach(state: &mut State, at: Place) -> (u8, u8) {
+    let (arms, round) = arms(at, state.graph(at.dim).touched(at));
+    (arms | state.joined.get(&at).copied().unwrap_or(0), round)
+}
+
 /// Finds out what these wires, and those with new links, are joined to, and shows it.
 fn reshape(host: &mut dyn ServerHost, level: LevelRef, dim: u16, mut places: BTreeSet<Place>) {
     let tag = world::joins(host);
@@ -413,10 +421,10 @@ fn reshape(host: &mut dyn ServerHost, level: LevelRef, dim: u16, mut places: BTr
             }
             // Another edge may be open to the world now.
             state.heard.insert((dim, at.pos));
-            let (arms, round) = arms(at, state.graph(dim).touched(at));
-            let joined = state.joined.get(&at).copied().unwrap_or(0);
+            state.looks.insert(at);
+            let (arms, round) = reach(state, at);
             let slots = blocks.entry(at.pos).or_default();
-            slots.push((at.slot, arms | joined, round));
+            slots.push((at.slot, arms, round));
         }
         blocks
     });
@@ -517,6 +525,15 @@ impl BlockEntityPart for WiringEntity {
             if let Err(e) = event.effects.drop_slot(item(laid.wire)) {
                 log::error!("Kubache Circuits: a wire was lost: {e:?}");
             }
+        }
+    }
+
+    /// A command may change what is in a block that stays the same, which `block_changed` does
+    /// not hear of. Our own writes are not told here.
+    fn block_entity_load_additional(&self, event: &mut BlockEntityLoadAdditionalEvent<'_>) {
+        let place = event.subject.with_view(|view| (view.level(), view.position()));
+        if let Some((level, pos)) = place {
+            state::disturb(level.dimension_id(), pos);
         }
     }
 

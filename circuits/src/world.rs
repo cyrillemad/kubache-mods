@@ -169,7 +169,7 @@ pub fn block_signal(event: &mut BlockSignalEvent) {
     }
 }
 
-fn direction(side: Side) -> Direction {
+pub fn direction(side: Side) -> Direction {
     match side {
         Side::Down => Direction::Down,
         Side::Up => Direction::Up,

@@ -1,0 +1,590 @@
+//! What the server tells its clients of the wires: where they are, which sources each of them
+//! hears and how far off, and, whenever it changes, how strong a source is. The brightness of a
+//! wire is worked out on the graphics card of each client.
+
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::sync::OnceLock;
+
+use circuit_rules::geometry::{Place, Pos, Slot};
+use circuit_rules::graph::Part;
+use circuit_rules::net::SourceId;
+use mod_api::{PayloadId, Registrar, ServerHost, ToClient, Wire};
+
+use crate::look;
+use crate::parts::number;
+use crate::place::{reach, slots};
+use crate::state::{self, State};
+
+const VERSION: &str = "1";
+/// One packet has no more wires than this; the game refuses packets over a megabyte.
+const MOST: usize = 4000;
+/// Marks the number of a wire with too many sources to name: it is its own source.
+const READY: u32 = 1 << 31;
+/// The `wire` of a place that is empty now.
+pub const GONE: u8 = u8::MAX;
+
+/// A source and how far it is, or how strong.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Wire)]
+pub struct Source {
+    pub id: u32,
+    pub value: u8,
+}
+
+/// A wire as a client draws it.
+#[derive(Clone, Debug, PartialEq, Eq, Wire)]
+pub struct Look {
+    pub y: i32,
+    /// x and z in the chunk and the place in the block: `x << 8 | z << 4 | slot`.
+    pub place: u16,
+    /// By the number of `parts::wire`, or `GONE`.
+    pub wire: u8,
+    /// The edges it reaches to, and in the upper half those where it goes round a corner.
+    pub arms: u8,
+    pub sources: Vec<Source>,
+}
+
+impl Look {
+    fn gone(at: Place) -> Look {
+        let [x, y, z] = at.pos;
+        let slot = slots().position(|slot| slot == at.slot).unwrap_or(6);
+        Look {
+            y,
+            place: ((x & 15) << 8 | (z & 15) << 4) as u16 | slot as u16,
+            wire: GONE,
+            arms: 0,
+            sources: Vec::new(),
+        }
+    }
+
+    pub fn at(&self, chunk: [i32; 2]) -> Option<(Pos, Slot)> {
+        let place = i32::from(self.place);
+        let pos = [
+            chunk[0] * 16 + (place >> 8 & 15),
+            self.y,
+            chunk[1] * 16 + (place >> 4 & 15),
+        ];
+        Some((pos, slots().nth(place as usize & 15)?))
+    }
+}
+
+/// Wires of one chunk. `is_whole`: it has no others.
+#[derive(Clone, Debug, PartialEq, Eq, Wire)]
+pub struct Looks {
+    pub dimension: String,
+    pub chunk: [i32; 2],
+    pub is_whole: bool,
+    pub looks: Vec<Look>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Wire)]
+pub struct Strengths {
+    pub dimension: String,
+    pub sources: Vec<Source>,
+}
+
+struct Channels {
+    looks: ToClient<Looks>,
+    strengths: ToClient<Strengths>,
+}
+
+static CHANNELS: OnceLock<Channels> = OnceLock::new();
+
+pub fn register(registrar: &mut dyn Registrar) {
+    let mut payloads = registrar.payload_handlers();
+    let mut view = payloads.registrar(VERSION).optional();
+    let looks = PayloadId("kubache_circuits:looks".into());
+    let looks = view.play_to_client_typed::<Looks>(looks, |looks, _| {
+        look::hear_looks(looks);
+        Ok(())
+    });
+    let strengths = PayloadId("kubache_circuits:strengths".into());
+    let strengths = view.play_to_client_typed::<Strengths>(strengths, |strengths, _| {
+        look::hear_strengths(&strengths);
+        Ok(())
+    });
+    let _ = CHANNELS.set(Channels { looks, strengths });
+}
+
+/// What the clients were told of the wires.
+#[derive(Default)]
+pub struct Told {
+    /// Only of chunks that somebody sees.
+    looks: HashMap<Place, Look>,
+    /// The wires that are their own source: its number and its strength.
+    ready: HashMap<Place, (u32, u8)>,
+    free: Vec<u32>,
+}
+
+/// A player, and what their client knows.
+#[derive(Default)]
+struct Viewer {
+    chunks: HashSet<(String, [i32; 2])>,
+    /// Chunks that they see since the last tick.
+    fresh: BTreeSet<(String, [i32; 2])>,
+    sources: HashSet<u32>,
+}
+
+thread_local! {
+    static VIEWERS: RefCell<HashMap<u128, Viewer>> = RefCell::default();
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Message {
+    Looks(Looks),
+    Strengths(Strengths),
+}
+
+pub fn chunk_sent(player: u128, dimension: &str, chunk: [i32; 2]) {
+    VIEWERS.with_borrow_mut(|viewers| {
+        let viewer = viewers.entry(player).or_default();
+        // A new dimension: the client has forgotten the last one.
+        if viewer.chunks.iter().any(|(known, _)| known != dimension) {
+            *viewer = Viewer::default();
+        }
+        viewer.chunks.insert((dimension.to_owned(), chunk));
+        viewer.fresh.insert((dimension.to_owned(), chunk));
+    });
+}
+
+/// A client throws a chunk away by itself when it loads another dimension.
+pub fn chunk_unwatched(host: &mut dyn ServerHost, player: u128, dimension: &str, chunk: [i32; 2]) {
+    VIEWERS.with_borrow_mut(|viewers| {
+        if let Some(viewer) = viewers.get_mut(&player) {
+            let key = (dimension.to_owned(), chunk);
+            viewer.chunks.remove(&key);
+            viewer.fresh.remove(&key);
+        }
+    });
+    let has_wires = state::with(|state| {
+        let dim = state.dimensions.number(dimension);
+        state.graph(dim).places_in(chunk).next().is_some()
+    });
+    if has_wires == Some(true) {
+        let looks = Looks {
+            dimension: dimension.to_owned(),
+            chunk,
+            is_whole: true,
+            looks: Vec::new(),
+        };
+        send(host, [(player, Message::Looks(looks))]);
+    }
+}
+
+pub fn logged_out(player: u128) {
+    VIEWERS.with_borrow_mut(|viewers| viewers.remove(&player));
+}
+
+pub fn close() {
+    VIEWERS.take();
+}
+
+/// Tells the players what is new, at the end of a server tick.
+pub fn tick(host: &mut dyn ServerHost) {
+    let news = state::with(|state| VIEWERS.with_borrow_mut(|viewers| news(state, viewers)));
+    send(host, news.into_iter().flatten());
+}
+
+fn send(host: &mut dyn ServerHost, news: impl IntoIterator<Item = (u128, Message)>) {
+    let Some(channels) = CHANNELS.get() else {
+        return;
+    };
+    let mut news = news.into_iter().peekable();
+    if news.peek().is_none() {
+        return;
+    }
+    let players = host.players().server_players();
+    for (uuid, message) in news {
+        let Some(player) = players.iter().find(|player| player.uuid() == uuid) else {
+            continue;
+        };
+        // Refused by a client without the mod, which sees no wires and can play all the same.
+        let _ = match message {
+            Message::Looks(looks) => channels.looks.send(host, *player, &looks),
+            Message::Strengths(strengths) => channels.strengths.send(host, *player, &strengths),
+        };
+    }
+}
+
+/// How the wire at `at` is drawn, and the strength of its source if it is its own.
+fn look_at(state: &mut State, at: Place) -> Option<Look> {
+    let Some(Part::Wire(wire)) = state.graph(at.dim).part(at).copied() else {
+        return None;
+    };
+    let (arms, round) = reach(state, at);
+    let pairs = state.graph(at.dim).pairs(at).map(|pairs| {
+        let pairs = pairs.iter();
+        let pairs = pairs.map(|(SourceId(id), value)| Source {
+            id: *id,
+            value: *value,
+        });
+        pairs.collect()
+    });
+    let sources = match pairs {
+        Some(pairs) => {
+            forget_ready(&mut state.told, at);
+            pairs
+        }
+        None => {
+            let signal = state.graph(at.dim).signal(at);
+            let told = &mut state.told;
+            let next = told.ready.len() as u32;
+            let (id, _) = told.ready.entry(at).or_insert_with(|| {
+                let id = told.free.pop().unwrap_or(READY | next);
+                (id, signal)
+            });
+            vec![Source { id: *id, value: 0 }]
+        }
+    };
+    Some(Look {
+        wire: number(wire) as u8,
+        arms: arms | round << 4,
+        sources,
+        ..Look::gone(at)
+    })
+}
+
+fn forget_ready(told: &mut Told, at: Place) {
+    if let Some((id, _)) = told.ready.remove(&at) {
+        told.free.push(id);
+    }
+}
+
+fn news(state: &mut State, viewers: &mut HashMap<u128, Viewer>) -> Vec<(u128, Message)> {
+    let mut all = Vec::new();
+    let dims: Vec<u16> = state.graphs().map(|(dim, _)| dim).collect();
+    for dim in dims {
+        let Some(dimension) = state.dimensions.id(dim).map(str::to_owned) else {
+            continue;
+        };
+        let seen: HashSet<[i32; 2]> = viewers
+            .values()
+            .flat_map(|viewer| &viewer.chunks)
+            .filter(|(of, _)| *of == dimension)
+            .map(|(_, chunk)| *chunk)
+            .collect();
+        let mut places = state.graph(dim).take_redrawn();
+        let asked = std::mem::take(&mut state.looks);
+        let (mine, others) = asked.into_iter().partition(|at| at.dim == dim);
+        state.looks = others;
+        places.extend::<BTreeSet<Place>>(mine);
+        let strengths = state.graph(dim).take_strengths();
+        let mut strengths: BTreeMap<u32, u8> =
+            strengths.into_iter().map(|(id, s)| (id.0, s)).collect();
+        // What differs from what the clients know.
+        let mut changed: BTreeMap<[i32; 2], Vec<Look>> = BTreeMap::new();
+        for at in places {
+            let chunk = [at.pos[0] >> 4, at.pos[2] >> 4];
+            if !seen.contains(&chunk) {
+                state.told.looks.remove(&at);
+                forget_ready(&mut state.told, at);
+                continue;
+            }
+            let look = look_at(state, at);
+            let signal = state.graph(dim).signal(at);
+            if let Some((id, known)) = state.told.ready.get_mut(&at) {
+                *known = signal;
+                strengths.insert(*id, signal);
+            }
+            let known = match &look {
+                Some(look) => state.told.looks.insert(at, look.clone()),
+                None => {
+                    forget_ready(&mut state.told, at);
+                    state.told.looks.remove(&at)
+                }
+            };
+            if known != look {
+                let look = look.unwrap_or_else(|| Look::gone(at));
+                changed.entry(chunk).or_default().push(look);
+            }
+        }
+        for (player, viewer) in viewers.iter_mut() {
+            let fresh: Vec<_> = viewer
+                .fresh
+                .iter()
+                .filter(|(of, _)| *of == dimension)
+                .cloned()
+                .collect();
+            let mut looks: Vec<(bool, [i32; 2], Vec<Look>)> = Vec::new();
+            for key in fresh {
+                viewer.fresh.remove(&key);
+                let places: Vec<_> = state.graph(dim).places_in(key.1).collect();
+                let whole: Vec<_> = places
+                    .into_iter()
+                    .filter_map(|at| look_at(state, at))
+                    .collect();
+                if !whole.is_empty() {
+                    looks.push((true, key.1, whole));
+                }
+            }
+            for (chunk, changed) in &changed {
+                let is_seen = viewer.chunks.contains(&(dimension.clone(), *chunk));
+                if is_seen && !looks.iter().any(|(_, fresh, _)| fresh == chunk) {
+                    looks.push((false, *chunk, changed.clone()));
+                }
+            }
+            // The strengths of the sources that this client hears of for the first time.
+            let named = looks.iter().flat_map(|(_, _, looks)| looks);
+            let named = named.flat_map(|look| look.sources.iter().map(|source| source.id));
+            let new: BTreeSet<u32> = named.filter(|id| viewer.sources.insert(*id)).collect();
+            let ready: HashMap<u32, u8> = match new.last() {
+                Some(id) if id & READY != 0 => state.told.ready.values().copied().collect(),
+                _ => HashMap::new(),
+            };
+            let graph = state.graph(dim);
+            let strength = |id: u32| match ready.get(&id) {
+                Some(strength) => *strength,
+                None => graph.strength(SourceId(id)),
+            };
+            let mut mine: BTreeMap<u32, u8> =
+                new.into_iter().map(|id| (id, strength(id))).collect();
+            let known = strengths
+                .iter()
+                .filter(|(id, _)| viewer.sources.contains(id));
+            mine.extend(known.map(|(id, strength)| (*id, *strength)));
+            if !mine.is_empty() {
+                let sources = mine.into_iter().map(|(id, value)| Source { id, value });
+                let strengths = Strengths {
+                    dimension: dimension.clone(),
+                    sources: sources.collect(),
+                };
+                all.push((*player, Message::Strengths(strengths)));
+            }
+            for (is_whole, chunk, looks) in looks {
+                for (n, looks) in looks.chunks(MOST).enumerate() {
+                    let looks = Looks {
+                        dimension: dimension.clone(),
+                        chunk,
+                        is_whole: is_whole && n == 0,
+                        looks: looks.to_vec(),
+                    };
+                    all.push((*player, Message::Looks(looks)));
+                }
+            }
+        }
+    }
+    all
+}
+
+#[cfg(test)]
+mod tests {
+    use circuit_rules::geometry::Side;
+    use circuit_rules::graph::Surroundings;
+    use circuit_rules::net::Port;
+    use circuit_rules::wire::Wire as Kind;
+    use mod_api::wire::{Reader, Writer};
+
+    use super::*;
+
+    struct Open;
+    impl Surroundings for Open {
+        fn is_open(&self, _: u16, _: Pos) -> Option<bool> {
+            Some(true)
+        }
+    }
+
+    const PLAYER: u128 = 7;
+
+    fn at(x: i32, z: i32) -> Place {
+        Place {
+            dim: 0,
+            pos: [x, 64, z],
+            slot: Slot::Face(Side::Down),
+        }
+    }
+
+    fn lay(state: &mut State, at: Place, wire: Option<Kind>) {
+        state.graph(0).set_part(at, wire.map(Part::Wire), &Open);
+        state.looks.insert(at);
+    }
+
+    fn input(state: &mut State, at: Place, strength: u8) {
+        state.graph(0).set_input(Port { at, edge: None }, strength);
+    }
+
+    fn line(n: i32) -> State {
+        let mut state = State::default();
+        state.dimensions.number("a:one");
+        for x in 0..n {
+            lay(&mut state, at(x, 0), Some(Kind::RedAlloy));
+        }
+        state
+    }
+
+    /// Sees `chunks` chunks along x from 0.
+    fn viewer(chunks: i32) -> HashMap<u128, Viewer> {
+        let chunks: Vec<_> = (0..chunks).map(|x| ("a:one".to_owned(), [x, 0])).collect();
+        let viewer = Viewer {
+            chunks: chunks.iter().cloned().collect(),
+            fresh: chunks.into_iter().collect(),
+            sources: HashSet::new(),
+        };
+        HashMap::from([(PLAYER, viewer)])
+    }
+
+    /// What a client knows after these messages, and the signals the shader works out of it.
+    #[derive(Default)]
+    struct Client {
+        looks: HashMap<(Pos, Slot), Look>,
+        strengths: HashMap<u32, u8>,
+    }
+
+    impl Client {
+        fn hear(&mut self, news: &[(u128, Message)]) {
+            for (_, message) in news {
+                match message {
+                    Message::Strengths(news) => {
+                        let sources = news.sources.iter().map(|s| (s.id, s.value));
+                        self.strengths.extend(sources);
+                    }
+                    Message::Looks(news) => {
+                        for look in &news.looks {
+                            let at = look.at(news.chunk).unwrap();
+                            if look.wire == GONE {
+                                self.looks.remove(&at);
+                            } else {
+                                self.looks.insert(at, look.clone());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        fn signal(&self, at: Place) -> u8 {
+            let look = &self.looks[&(at.pos, at.slot)];
+            let signals = look.sources.iter();
+            let signals = signals.map(|s| self.strengths[&s.id].saturating_sub(s.value));
+            signals.max().unwrap_or(0)
+        }
+    }
+
+    /// Wires at random, a few or a lot of inputs, everything changing: a client that only hears
+    /// what is new has the same signals as the core.
+    #[test]
+    fn glow_formula_matches_the_core() {
+        let mut dice = 12345u32;
+        let mut roll = |n: u32| {
+            dice = dice.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            (dice >> 16) % n
+        };
+        for world in 0..20 {
+            let mut state = line(0);
+            let mut viewers = viewer(2);
+            let mut client = Client::default();
+            let inputs = if world % 2 == 0 { 3 } else { 60 };
+            for now in 0..50 {
+                for _ in 0..8 {
+                    let at = at(roll(24) as i32, roll(5) as i32);
+                    lay(&mut state, at, (roll(5) > 0).then_some(Kind::RedAlloy));
+                }
+                for _ in 0..inputs / 3 {
+                    let at = at(roll(24) as i32, roll(5) as i32);
+                    input(&mut state, at, roll(256) as u8);
+                }
+                state.graph(0).run(now);
+                client.hear(&news(&mut state, &mut viewers));
+                let places: Vec<_> = state.graph(0).places().collect();
+                assert_eq!(client.looks.len(), places.len());
+                for at in places {
+                    assert_eq!(client.signal(at), state.graph(0).signal(at), "{at:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn over_sixteen_sources_send_the_ready_signal() {
+        let mut state = line(20);
+        for x in 0..20 {
+            input(&mut state, at(x, 0), 100 + x as u8);
+        }
+        state.graph(0).run(1);
+        let mut client = Client::default();
+        let mut viewers = viewer(2);
+        client.hear(&news(&mut state, &mut viewers));
+        assert!(client.looks.values().all(|look| look.sources.len() == 1));
+        assert_eq!(client.signal(at(5, 0)), state.graph(0).signal(at(5, 0)));
+        // One more change sends numbers, and no wire again.
+        input(&mut state, at(0, 0), 255);
+        state.graph(0).run(2);
+        let news = news(&mut state, &mut viewers);
+        assert!(matches!(news[..], [(PLAYER, Message::Strengths(_))]));
+        client.hear(&news);
+        assert_eq!(client.signal(at(5, 0)), 250);
+    }
+
+    #[test]
+    fn a_flip_sends_one_source() {
+        let mut state = line(1000);
+        input(&mut state, at(0, 0), 255);
+        state.graph(0).run(1);
+        let mut viewers = viewer(63);
+        news(&mut state, &mut viewers);
+        input(&mut state, at(0, 0), 0);
+        state.graph(0).run(2);
+        let news = news(&mut state, &mut viewers);
+        let [(PLAYER, Message::Strengths(strengths))] = &news[..] else {
+            panic!("{news:?}");
+        };
+        assert_eq!(strengths.sources.len(), 1);
+        assert_eq!(strengths.sources[0].value, 0);
+    }
+
+    fn bytes(value: &impl mod_api::wire::Wire) -> Vec<u8> {
+        let mut out = Writer::new();
+        value.put(&mut out);
+        out.into_bytes()
+    }
+
+    #[test]
+    fn packets_survive_their_bytes() {
+        let mut state = line(3);
+        input(&mut state, at(0, 0), 9);
+        state.graph(0).run(1);
+        for (_, message) in news(&mut state, &mut viewer(1)) {
+            match message {
+                Message::Looks(looks) => {
+                    let bytes = bytes(&looks);
+                    assert_eq!(Reader::decode::<Looks>(&bytes).unwrap(), looks);
+                }
+                Message::Strengths(strengths) => {
+                    let bytes = bytes(&strengths);
+                    assert_eq!(Reader::decode::<Strengths>(&bytes).unwrap(), strengths);
+                }
+            }
+        }
+        let place = Place {
+            dim: 0,
+            pos: [-1, -60, -16],
+            slot: Slot::Face(Side::East),
+        };
+        assert_eq!(
+            Look::gone(place).at([-1, -1]),
+            Some((place.pos, place.slot))
+        );
+    }
+
+    #[test]
+    fn a_player_out_of_sight_is_told_nothing() {
+        let mut state = line(3);
+        // Sees the chunk beside the wires.
+        let mut viewers = viewer(2);
+        let viewer = viewers.get_mut(&PLAYER).unwrap();
+        viewer.chunks.retain(|(_, chunk)| chunk[0] == 1);
+        viewer.fresh.retain(|(_, chunk)| chunk[0] == 1);
+        input(&mut state, at(0, 0), 255);
+        state.graph(0).run(1);
+        assert_eq!(news(&mut state, &mut viewers), []);
+        input(&mut state, at(0, 0), 100);
+        state.graph(0).run(2);
+        assert_eq!(news(&mut state, &mut viewers), []);
+        // They come near.
+        let viewer = viewers.get_mut(&PLAYER).unwrap();
+        viewer.chunks.insert(("a:one".to_owned(), [0, 0]));
+        viewer.fresh.insert(("a:one".to_owned(), [0, 0]));
+        let mut client = Client::default();
+        client.hear(&news(&mut state, &mut viewers));
+        assert_eq!(client.signal(at(2, 0)), 98);
+    }
+}

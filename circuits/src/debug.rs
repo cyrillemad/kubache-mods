@@ -1,6 +1,7 @@
 //! `/circuits_debug`, for operators and for the checks in the game.
 
 use std::collections::BTreeSet;
+use std::sync::atomic::Ordering;
 
 use circuit_rules::geometry::Place;
 use mod_api::{
@@ -8,7 +9,7 @@ use mod_api::{
     RegisterCommandsEvent, ServerHost, Text,
 };
 
-use crate::{place, saved, state};
+use crate::{glow, look, place, saved, state};
 
 type Run = fn(&mut dyn ServerHost, &CommandInvocation) -> String;
 
@@ -39,12 +40,15 @@ const OFF: &str = "no circuits are open";
 fn info(_: &mut dyn ServerHost, _: &CommandInvocation) -> String {
     let line = state::with(|state| {
         let (mut parts, mut visits) = (0, 0);
+        let counts = [&look::MARKED, &glow::BUILT, &glow::WRITES];
+        let [marked, built, writes] = counts.map(|count| count.load(Ordering::Relaxed));
         for (_, graph) in state.graphs() {
             parts += graph.places().count();
             visits += graph.take_visits();
         }
         format!(
-            "{parts} parts, {visits} visits since asked, {} late ticks",
+            "{parts} parts, {visits} visits since asked, {} late ticks; client: {marked} sections \
+             meshed, {built} glows built, {writes} writes",
             state.late
         )
     });

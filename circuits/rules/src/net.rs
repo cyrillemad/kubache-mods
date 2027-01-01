@@ -4,6 +4,8 @@
 //! away they are, so a new strength is one number and no wire is touched:
 //! `signal = max(strength - distance)`.
 
+use std::collections::BTreeSet;
+
 use crate::geometry::Place;
 use crate::graph::{Circuits, Id, Part};
 
@@ -57,6 +59,8 @@ pub(crate) struct Nets {
     /// Nets a source of which has changed.
     pub changed: Vec<u32>,
     visits: u64,
+    /// Wires with other sources, or another ready signal, than when this was last taken.
+    redrawn: Vec<Id>,
     /// Marks the cells of one walk.
     walk: u32,
 }
@@ -295,6 +299,16 @@ impl Circuits {
         }
     }
 
+    /// The wires whose `pairs` may have changed since the last call, or whose signal did where
+    /// there are no pairs. One that is gone is not named.
+    pub fn take_redrawn(&mut self) -> BTreeSet<Place> {
+        let redrawn = std::mem::take(&mut self.nets.redrawn);
+        let places = redrawn.into_iter();
+        places
+            .filter_map(|id| Some(self.nodes.find(id)?.at))
+            .collect()
+    }
+
     /// The wires visited since the last call.
     pub fn take_visits(&mut self) -> u64 {
         std::mem::take(&mut self.nets.visits)
@@ -363,6 +377,8 @@ impl Circuits {
         self.nets.changed.push(net);
         // One with many sources is filled with the other changed nets.
         if !is_dense {
+            let cells = &self.nets.nets.get(net).cells;
+            self.nets.redrawn.extend(cells);
             for (source, id) in inputs {
                 self.spread(source, id);
             }
@@ -402,8 +418,13 @@ impl Circuits {
         let cells = std::mem::take(&mut self.nets.nets.get_mut(net).cells);
         self.nets.visits += cells.len() as u64;
         let mut by_signal: Vec<Vec<Id>> = vec![Vec::new(); 256];
+        let mut before = Vec::with_capacity(cells.len());
         for id in &cells {
-            self.nodes.get_mut(*id).feed = Feed::Ready(0);
+            let feed = &mut self.nodes.get_mut(*id).feed;
+            before.push(match std::mem::replace(feed, Feed::Ready(0)) {
+                Feed::Ready(signal) => Some(signal),
+                Feed::Pairs(_) => None,
+            });
             for source in self.sources_at(*id) {
                 by_signal[usize::from(self.strength(source))].push(*id);
             }
@@ -417,6 +438,13 @@ impl Circuits {
                     *known = signal;
                     by_signal[usize::from(signal) - 1].extend(self.wires_beside(id));
                 }
+            }
+        }
+        for (id, before) in cells.iter().zip(before) {
+            let is_same =
+                matches!(self.nodes.get(*id).feed, Feed::Ready(now) if Some(now) == before);
+            if !is_same {
+                self.nets.redrawn.push(*id);
             }
         }
         self.nets.nets.get_mut(net).cells = cells;

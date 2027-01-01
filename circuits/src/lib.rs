@@ -4,17 +4,27 @@
 //! see LICENSES/ProjectRed-MIT.txt.
 
 mod debug;
+mod glow;
+mod look;
+mod net;
 pub mod parts;
 mod place;
 mod saved;
+mod shape;
 mod state;
 mod world;
 
+use std::sync::Arc;
+
 use mod_api::{
-    BlockChangedEvent, BuildCreativeModeTabContentsEvent, ChunkLoadEvent, Hooks, HostSide,
-    LevelHost, LevelLoadEvent, LevelTickPostEvent, RegisterCommandsEvent, Registrar,
-    RegistrationContext, ServerAboutToStartEvent, ServerHost, ServerStoppedEvent,
-    ServerStoppingEvent, ServerTickEvent, ServerTickPhase, WorldSaveStartEvent,
+    AddSectionGeometryEvent, BlockChangedEvent, BuildCreativeModeTabContentsEvent, ChunkLoadEvent,
+    ChunkSentEvent, ChunkUnwatchEvent, ClientHost, ClientPlayerLoggingOutEvent, ClientReloadHost,
+    ClientResourcesReloadedEvent, ClientSetupContext, ClientSetupEvent, ClientTickPostEvent, Hooks,
+    HostSide, LevelHost, LevelLoadEvent, LevelTickPostEvent, PlayerLoggedOutEvent,
+    PrepareRenderBuffersEvent, RegisterCommandsEvent, RegisterRenderPipelinesEvent,
+    RegisterSpriteSourcesEvent, Registrar, RegistrationContext, RenderLevelStageEvent,
+    ServerAboutToStartEvent, ServerHost, ServerStoppedEvent, ServerStoppingEvent, ServerTickEvent,
+    ServerTickPhase, WorldSaveStartEvent,
 };
 
 /// The mod.
@@ -26,6 +36,7 @@ impl Hooks for Circuits {
     fn register(&self, registrar: &mut dyn Registrar, _: &RegistrationContext) {
         place::register(registrar);
         saved::register(registrar);
+        net::register(registrar);
     }
 
     fn server_about_to_start(&self, _: &mut dyn ServerHost, _: &mut ServerAboutToStartEvent) {
@@ -53,6 +64,7 @@ impl Hooks for Circuits {
 
     fn server_stopped(&self, _: &mut dyn ServerHost, _: &mut ServerStoppedEvent) {
         state::close();
+        net::close();
     }
 
     fn level_tick_post(&self, host: HostSide, event: &mut LevelTickPostEvent) {
@@ -76,13 +88,91 @@ impl Hooks for Circuits {
                     state.ran.clear();
                 });
             }
-            ServerTickPhase::ServerTickEnd { .. } => world::tick_idle(&mut world::Server(host)),
+            ServerTickPhase::ServerTickEnd { .. } => {
+                world::tick_idle(&mut world::Server(host));
+                net::tick(host);
+            }
             _ => {}
         }
     }
 
     fn block_changed(&self, _: &dyn LevelHost, event: &mut BlockChangedEvent) {
         place::block_changed(event);
+    }
+
+    fn chunk_sent(&self, _: &mut dyn ServerHost, event: &mut ChunkSentEvent) {
+        let level = event.chunk.level();
+        net::chunk_sent(event.player.uuid(), level.dimension_id(), event.chunk.pos());
+    }
+
+    fn chunk_unwatch(&self, host: &mut dyn ServerHost, event: &mut ChunkUnwatchEvent) {
+        let level = event.chunk.level();
+        let (player, chunk) = (event.player.uuid(), event.chunk.pos());
+        net::chunk_unwatched(host, player, level.dimension_id(), chunk);
+    }
+
+    fn player_logged_out(&self, _: &mut dyn ServerHost, event: &mut PlayerLoggedOutEvent<'_>) {
+        net::logged_out(event.player);
+    }
+
+    fn register_sprite_sources(
+        &self,
+        _: &RegistrationContext,
+        event: &mut RegisterSpriteSourcesEvent<'_>,
+    ) {
+        look::register_sprites(event);
+    }
+
+    fn add_section_geometry(
+        &self,
+        _: &RegistrationContext,
+        event: &mut AddSectionGeometryEvent<'_>,
+    ) {
+        event.renderers.register(Arc::new(look::Wires::new()));
+    }
+
+    fn register_render_pipelines(
+        &self,
+        _: &RegistrationContext,
+        event: &mut RegisterRenderPipelinesEvent<'_>,
+    ) {
+        glow::register(event);
+    }
+
+    fn client_resources_reloaded(
+        &self,
+        context: &dyn ClientReloadHost,
+        _: &mut ClientResourcesReloadedEvent,
+    ) {
+        glow::load(context.render_assets());
+    }
+
+    fn client_setup(&self, context: &mut dyn ClientSetupContext, _: &mut ClientSetupEvent) {
+        glow::load(context.render_assets());
+    }
+
+    fn client_player_logging_out(
+        &self,
+        _: &mut dyn ClientHost,
+        _: &mut ClientPlayerLoggingOutEvent,
+    ) {
+        look::close();
+    }
+
+    fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
+        look::tick(host);
+    }
+
+    fn prepare_render_buffers(
+        &self,
+        host: &dyn ClientHost,
+        event: &mut PrepareRenderBuffersEvent<'_>,
+    ) {
+        glow::prepare(host, event);
+    }
+
+    fn render_level_stage(&self, _: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
+        glow::render(event);
     }
 
     fn build_creative_mode_tab_contents(
