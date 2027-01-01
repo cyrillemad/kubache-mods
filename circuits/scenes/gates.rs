@@ -14,10 +14,6 @@ use crate::stage::{RED, clutch, floor, gate, lamp, lever, motor, plate, turning}
 
 /// The mode of a gate with three inputs that only listens to its left and right.
 const TWO_INPUTS: u8 = 2;
-/// The mode of a NOT gate that only gives its signal to the front.
-const NOT_AHEAD: u8 = 5;
-/// The same of a buffer.
-const BUFFER_AHEAD: u8 = 3;
 
 const MIDDLE: Pos = at(2, 1, 2);
 
@@ -52,7 +48,7 @@ pub const BASICS: Foreign = Foreign {
         place(scene, util, &line, 4);
         place(scene, util, &[at(2, 1, 3), at(2, 1, 4)], 4);
         scene.idle(10);
-        let text = "A gate takes signals at its sides and gives one at its front";
+        let text = "A gate takes signals at its sides and back and gives one at its front";
         note(scene, text, MIDDLE.center(), 90);
         scene.idle(35);
         switch(scene, util, &[at(0, 1, 2)]);
@@ -74,7 +70,7 @@ pub const BASICS: Foreign = Foreign {
         let deaf = floor(gate(Kind::Or, Face::South, 1));
         scene.world().set_block(MIDDLE, deaf, false);
         scene.idle(10);
-        let text = "Sneak and right-click with an empty hand to change its mode";
+        let text = "Many gates have modes: sneak and right-click with an empty hand";
         note(scene, text, MIDDLE.center(), 90);
         scene.idle(100);
         scene.mark_as_finished();
@@ -92,11 +88,7 @@ fn three_gates(world: &mut World, kinds: [Kind; 3]) {
         world.put(lever_at, lever());
     }
     for (z, kind) in [1, 3, 5].into_iter().zip(kinds) {
-        let mode = match kind {
-            Kind::Xor | Kind::Xnor => 0,
-            _ => TWO_INPUTS,
-        };
-        world.put(at(1, 1, z), floor(gate(kind, Face::East, mode)));
+        world.put(at(1, 1, z), floor(gate(kind, Face::East, 0)));
         world.put(at(2, 1, z), lamp());
     }
 }
@@ -108,6 +100,25 @@ fn show_three_gates(scene: &mut SceneBuilder<'_>, util: Util) {
         scene.idle(3);
     }
     scene.idle(20);
+}
+
+/// Two clicks that switch off the back input of gates as they are placed: with a signal on each side
+/// only, an AND gate would wait for a third forever.
+fn leave_two_inputs(scene: &mut SceneBuilder<'_>, util: Util, gates: &[(Pos, Kind)], front: Face) {
+    let first = gates[0].0;
+    let above = util.vector().top_of(first);
+    let text = "Two clicks while sneaking switch off the back input";
+    note(scene, text, first.center(), 75);
+    let click = scene.overlay().show_controls(above, Pointing::Down, 45);
+    click.right_click().while_sneaking();
+    for mode in 1..=TWO_INPUTS {
+        scene.idle(20);
+        for (pos, kind) in gates {
+            let clicked = floor(gate(*kind, front, mode));
+            scene.world().set_block(*pos, clicked, false);
+        }
+    }
+    scene.idle(40);
 }
 
 pub const AND_OR_XOR: Foreign = Foreign {
@@ -128,6 +139,8 @@ pub const AND_OR_XOR: Foreign = Foreign {
         scene.world().show_section(util.select().layer(0), Face::Up);
         scene.idle(10);
         show_three_gates(scene, util);
+        let gates = [(at(1, 1, 1), Kind::And), (at(1, 1, 3), Kind::Or)];
+        leave_two_inputs(scene, util, &gates, Face::East);
         switch(scene, util, &FIRST);
         scene.idle(25);
         note(scene, "AND needs both signals", at(1, 1, 1).center(), 80);
@@ -174,12 +187,14 @@ pub const INVERTED: Foreign = Foreign {
         for wire in [at(4, 1, 2), at(6, 1, 2), at(6, 1, 3)] {
             world.put(wire, floor(RED));
         }
-        world.put(NOT, floor(gate(Kind::Not, Face::East, NOT_AHEAD)));
+        world.put(NOT, floor(gate(Kind::Not, Face::East, 0)));
         world.put(at(6, 1, 4), lamp());
     },
     board: |scene, util| {
         start(scene, util, "gate_inverted", "Inverted Gates", 7);
         show_three_gates(scene, util);
+        let gates = [(at(1, 1, 1), Kind::Nand), (at(1, 1, 3), Kind::Nor)];
+        leave_two_inputs(scene, util, &gates, Face::East);
         let text = "NAND, NOR and XNOR answer the other way round";
         note(scene, text, at(1, 1, 3).center(), 100);
         for levers in [FIRST, SECOND, FIRST, SECOND] {
@@ -216,7 +231,7 @@ pub const INVERTED: Foreign = Foreign {
             scene.world().show_section(at, Face::Down);
         }
         scene.idle(15);
-        let text = "Looped through a repeater, it blinks";
+        let text = "Looped through a slow repeater, it blinks";
         note(scene, text, SLOW.center(), 110);
         scene.idle(150);
         scene.mark_as_finished();
@@ -236,10 +251,7 @@ pub const ROUTING: Foreign = Foreign {
         world.put(at(0, 1, 1), lever());
         world.put(at(1, 1, 0), lamp());
         world.put(at(1, 1, 1), floor(RED));
-        world.put(
-            at(2, 1, 1),
-            floor(gate(Kind::Buffer, Face::East, BUFFER_AHEAD)),
-        );
+        world.put(at(2, 1, 1), floor(gate(Kind::Buffer, Face::East, 0)));
         world.put(at(3, 1, 1), floor(RED));
         world.put(at(3, 1, 0), lever());
         world.put(at(4, 1, 1), lamp());
@@ -344,7 +356,7 @@ pub const CREATE: Foreign = Foreign {
         world.put(at(2, 1, 3), clutch());
         world.put(at(1, 1, 3), turning("create:shaft"));
         world.put(at(0, 1, 3), turning("create:cogwheel"));
-        world.put(MIDDLE, floor(gate(Kind::And, Face::South, TWO_INPUTS)));
+        world.put(MIDDLE, floor(gate(Kind::And, Face::South, 0)));
         world.put(at(1, 1, 2), lever());
         world.put(at(3, 1, 2), lever());
     },
@@ -356,6 +368,7 @@ pub const CREATE: Foreign = Foreign {
         scene.idle(12);
         place(scene, util, &[levers[0], MIDDLE, levers[1]], 5);
         scene.idle(10);
+        leave_two_inputs(scene, util, &[(MIDDLE, Kind::And)], Face::South);
         let text = "Gates control Create's machines too";
         note(scene, text, at(0, 1, 3).center(), 80);
         scene.idle(40);

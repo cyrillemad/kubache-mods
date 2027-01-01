@@ -2,6 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use circuit_rules::gate::Kind;
+use circuit_rules::graph::Part;
 use circuits::parts::{PARTS, item_id, part};
 use create_engine::ponder::geom::{Pos, at};
 use create_engine::ponder::live::Foreign;
@@ -372,5 +374,46 @@ fn every_item_of_the_mod_has_its_scenes() {
             _ => &["gate_basics", "gate_timing"],
         };
         assert_eq!(scenes(&item), second, "{item}");
+    }
+}
+
+/// The gates of a world, and the mode each is in.
+fn modes(world: &World) -> Vec<(Kind, u8)> {
+    let blocks = positions(world).filter_map(|pos| state_at(world, pos));
+    let parts = blocks.flat_map(|state| wiring::parts(state).into_values());
+    let gates = parts.filter_map(|part| match part {
+        Part::Gate(gate) => Some((gate.kind, gate.mode)),
+        _ => None,
+    });
+    gates.collect()
+}
+
+#[test]
+fn a_scene_starts_with_gates_as_they_are_placed() {
+    for foreign in all() {
+        let scene = foreign.scene();
+        for (kind, mode) in modes(&scene.world) {
+            // How long a repeater waits is seen on it and told.
+            assert!(
+                kind == Kind::Repeater || mode == 0,
+                "{}: {kind:?}",
+                scene.id
+            );
+        }
+    }
+}
+
+#[test]
+fn two_clicks_are_seen_before_a_gate_has_two_inputs() {
+    let scenes = [
+        (gates::AND_OR_XOR, Kind::And),
+        (gates::INVERTED, Kind::Nand),
+        (gates::CREATE, Kind::And),
+    ];
+    for (foreign, kind) in scenes {
+        let seen = play(foreign, |world| {
+            modes(world).iter().find(|(of, _)| *of == kind).unwrap().1
+        });
+        assert_eq!(story(&seen, 1), [0, 1, 2], "{kind:?}");
     }
 }
