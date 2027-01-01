@@ -21,7 +21,8 @@ tools/package_preview_server.py packs the same files (`overlay_files`).
 The slim_title mod (game feature `slim-title`: Kubache's title screen and player list) is staged
 too, with its assets (lang files): an executable built without the feature ignores its folder.
 
-The kubache_climate mod (mods/climate, always built in) is staged with its assets and data.
+The kubache_climate and kubache_circuits mods (mods/climate, mods/circuits, always built in) are
+staged with their assets and data.
 """
 import argparse
 import json
@@ -37,6 +38,8 @@ SLIM_TITLE = ROOT / "game" / "slim-title-builtin.toml"
 SLIM_TITLE_MOD = ROOT / "mods" / "slim-title"
 CLIMATE = ROOT / "game" / "climate-builtin.toml"
 CLIMATE_MOD = ROOT / "mods" / "climate"
+CIRCUITS = ROOT / "game" / "circuits-builtin.toml"
+CIRCUITS_MOD = ROOT / "mods" / "circuits"
 VEIN_FINDER = "data/createoreexcavation/recipe/vein_finder.json"
 COPPER_BACKTANK = "data/create/recipe/crafting/appliances/copper_backtank.json"
 NUGGET_DROPS = {
@@ -89,15 +92,25 @@ def overlay_files(mod=MOD, overlay=OVERLAY):
     return files
 
 
+def stage_own(exe_dir, name, mod, manifest):
+    """A fresh copy of the package of our mod `name` beside the executable in `exe_dir`."""
+    folder = Path(exe_dir) / "sunrise-native-mods" / name
+    if folder.exists():
+        shutil.rmtree(folder)
+    for sub in ("assets", "data"):
+        shutil.copytree(mod / sub, folder / sub)
+    shutil.copyfile(manifest, folder / "sunrise-mod.toml")
+    return folder
+
+
 def stage_climate(exe_dir):
     """A fresh copy of the kubache_climate package beside the executable in `exe_dir`."""
-    climate = Path(exe_dir) / "sunrise-native-mods" / "kubache_climate"
-    if climate.exists():
-        shutil.rmtree(climate)
-    for sub in ("assets", "data"):
-        shutil.copytree(CLIMATE_MOD / sub, climate / sub)
-    shutil.copyfile(CLIMATE, climate / "sunrise-mod.toml")
-    return climate
+    return stage_own(exe_dir, "kubache_climate", CLIMATE_MOD, CLIMATE)
+
+
+def stage_circuits(exe_dir):
+    """A fresh copy of the kubache_circuits package beside the executable in `exe_dir`."""
+    return stage_own(exe_dir, "kubache_circuits", CIRCUITS_MOD, CIRCUITS)
 
 
 def create_files(mod=MOD):
@@ -161,6 +174,7 @@ def main():
     print(f"staged {slim}")
 
     print(f"staged {stage_climate(args.exe_dir.resolve())}")
+    print(f"staged {stage_circuits(args.exe_dir.resolve())}")
 
 
 if __name__ == "__main__":

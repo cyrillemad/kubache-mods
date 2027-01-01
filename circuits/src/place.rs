@@ -1,0 +1,493 @@
+//! Puts wires into the world and takes them out.
+
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
+
+use circuit_rules::geometry::{Place, Pos, Side, Slot};
+use circuit_rules::graph::Part;
+use circuit_rules::wire::Wire;
+use mod_api::{
+    BlockChangedEvent, BlockEntityPart, BlockEntityRef, BlockEntityShapes,
+    BlockEntityUpdateTagEvent, BlockFace, BlockKey, BlockPart, BlockPos, BlockState,
+    BlockUpdateFlags, ClipBlock, ClipFluid, ClipOutcome, CloneItemStackEvent, CollisionContext,
+    Compound, CreativeTabEditError, CreativeTabOutput, CreativeTabPlacement, CreativeTabVisibility,
+    Host, HostBlockStates, HostSide, InteractionResult, ItemKey, ItemPart, ItemStack,
+    LevelRandomHost, LevelRef, LevelWriteHost, NeighborChangedEvent, OnDestroyedByPlayerEvent,
+    PlayerRef, PreRemoveSideEffectsEvent, Registrar, ServerHost, SoundSource, SupportType,
+    UseOnEvent,
+};
+
+use crate::parts::{self, Parts, WIRES};
+use crate::state::{self, Around};
+
+pub const ID: &str = "kubache_circuits:wiring";
+const WET: &str = "kubache_circuits:wiring[waterlogged=true]";
+const WATER: &str = "minecraft:water[level=0]";
+/// The creative tab with redstone, and the item the wires go after.
+const TAB: &str = "minecraft:redstone_blocks";
+const AFTER: &str = "minecraft:redstone";
+/// How far a player can reach, with something to spare.
+const REACH: f64 = 8.0;
+
+struct Keys {
+    block: BlockKey,
+    /// In the order of `parts::wire`.
+    items: [ItemKey; WIRES],
+    after: ItemKey,
+}
+
+static KEYS: OnceLock<Keys> = OnceLock::new();
+
+/// Why a wire was not put.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refused {
+    Taken,
+    NoSupport,
+    NotLoaded,
+    Blocked,
+}
+
+pub fn register(registrar: &mut dyn Registrar) {
+    let block = registrar.block_key(ID);
+    let kind = registrar.block_entity_type(ID).blocks(&[ID]).build();
+    registrar.block_part(block, Wiring);
+    if let Err(e) = registrar.block_entity_part(&kind, WiringEntity) {
+        log::error!("Kubache Circuits: the game refused the wiring: {e:?}");
+    }
+    let items = std::array::from_fn(|n| registrar.item_key(&parts::item_id(parts::wire(n))));
+    for item in items {
+        registrar.item_part(item, WireItem);
+    }
+    let after = registrar.item_key(AFTER);
+    let _ = KEYS.set(Keys {
+        block,
+        items,
+        after,
+    });
+}
+
+pub fn creative_tab(tab: &str, output: &mut dyn CreativeTabOutput) {
+    let Some(keys) = KEYS.get().filter(|_| tab == TAB) else {
+        return;
+    };
+    let Some(anchor) = ItemStack::new(keys.after, 1) else {
+        return;
+    };
+    // Each goes right after the redstone.
+    for stack in keys
+        .items
+        .iter()
+        .rev()
+        .filter_map(|i| ItemStack::new(*i, 1))
+    {
+        for list in [CreativeTabVisibility::Parent, CreativeTabVisibility::Search] {
+            let after = CreativeTabPlacement::After(anchor.clone());
+            let placed = output.insert(after, stack.clone(), list);
+            if let Err(CreativeTabEditError::MissingAnchor(_)) = placed {
+                // Any refusal is logged by the game.
+                let _ = output.insert(CreativeTabPlacement::Last, stack.clone(), list);
+            }
+        }
+    }
+}
+
+pub fn is_wiring(state: BlockState) -> bool {
+    KEYS.get().is_some_and(|keys| keys.block == state.block())
+}
+
+fn item(wire: Wire) -> Option<ItemStack> {
+    ItemStack::new(KEYS.get()?.items[parts::number(wire)], 1)
+}
+
+fn face(side: Side) -> BlockFace {
+    match side {
+        Side::Down => BlockFace::Down,
+        Side::Up => BlockFace::Up,
+        Side::North => BlockFace::North,
+        Side::South => BlockFace::South,
+        Side::West => BlockFace::West,
+        Side::East => BlockFace::East,
+    }
+}
+
+/// The side whose step this is.
+fn side_of(step: Pos) -> Option<Side> {
+    Side::ALL.into_iter().find(|side| side.step([0; 3]) == step)
+}
+
+/// Whether the block behind `slot` of `pos` can hold a wire. `None`: it is not loaded.
+fn is_held(host: &dyn Host, level: LevelRef, pos: Pos, slot: Slot) -> Option<bool> {
+    let Slot::Face(side) = slot else {
+        return Some(true);
+    };
+    let (behind, face) = (side.step(pos), face(side.opposite()));
+    level.block_face_sturdy(host, behind, face, SupportType::Full)
+}
+
+/// The wiring at `pos` and what it holds.
+pub fn find(host: &dyn Host, level: LevelRef, pos: Pos) -> Option<(BlockEntityRef, Parts)> {
+    if !is_wiring(level.block_state(host, pos)?) {
+        return None;
+    }
+    let entity = host.block_entity(level, pos)?;
+    Some((entity, Parts::read(&entity.data(host)?)))
+}
+
+fn write(host: &mut dyn ServerHost, entity: BlockEntityRef, parts: &Parts) {
+    let mut data = entity.data(host).unwrap_or_default();
+    parts.write(&mut data);
+    let shapes = BlockEntityShapes {
+        outline: parts.outline(),
+        collision: vec![],
+    };
+    let written = entity
+        .replace_data_quiet(host, data)
+        .map_err(|e| format!("{e:?}"));
+    let written = written.and_then(|_| entity.set_changed(host).map_err(|e| format!("{e:?}")));
+    let written = written.and_then(|_| entity.sync(host).map_err(|e| format!("{e:?}")));
+    let shaped = entity.set_shapes(host, Some(shapes));
+    if let Err(e) = written.and_then(|()| shaped.map_err(|e| format!("{e:?}"))) {
+        log::error!("Kubache Circuits: a wiring was not saved: {e}");
+    }
+}
+
+/// Puts a wire on a side of a block. What is there is looked at now, so the second of two players
+/// is refused.
+pub fn put(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    pos: Pos,
+    slot: Slot,
+    wire: Wire,
+) -> Result<(), Refused> {
+    let old = level.block_state(host, pos).ok_or(Refused::NotLoaded)?;
+    let mut parts = match find(host, level, pos) {
+        Some((_, parts)) => parts,
+        None if host.block_states().replaceable(old) == Some(true) => Parts::default(),
+        None => return Err(Refused::Blocked),
+    };
+    parts.put(slot, wire).map_err(|_| Refused::Taken)?;
+    if !is_held(host, level, pos, slot).ok_or(Refused::NotLoaded)? {
+        return Err(Refused::NoSupport);
+    }
+    if !is_wiring(old) {
+        let in_water = host.block_state_string(old).as_deref() == Some(WATER);
+        let state = host.block_state_id(if in_water { WET } else { ID });
+        let flags = BlockUpdateFlags::NEIGHBORS | BlockUpdateFlags::CLIENTS;
+        let set = state.map(|state| level.set_block(host, pos, state, flags));
+        if !matches!(set, Some(Ok(true))) {
+            return Err(Refused::Blocked);
+        }
+    }
+    let entity = host.block_entity(level, pos).ok_or(Refused::Blocked)?;
+    write(host, entity, &parts);
+    compare(host, level, pos);
+    Ok(())
+}
+
+/// Takes a part out of a wiring block, and the block away with the last of them.
+pub fn take(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    pos: Pos,
+    slot: Slot,
+    drop: bool,
+) -> Option<Wire> {
+    let (entity, mut parts) = find(host, level, pos)?;
+    let wire = parts.take(slot)?.wire;
+    // Before the block goes, which throws out all that is in it.
+    write(host, entity, &parts);
+    if parts.is_empty() {
+        level.remove_block(host, pos, false);
+    }
+    if drop && let Some(stack) = item(wire) {
+        // `None` by the rule that blocks drop nothing.
+        if let Err(e) = level.pop_resource(host, pos, stack) {
+            log::error!("Kubache Circuits: a wire was lost at {pos:?}: {e:?}");
+        }
+    }
+    compare(host, level, pos);
+    Some(wire)
+}
+
+/// Brings the graph to what the block at `pos` holds. Returns how many parts differed.
+pub fn compare(host: &dyn ServerHost, level: LevelRef, pos: Pos) -> u32 {
+    if level.block_state(host, pos).is_none() {
+        return 0;
+    }
+    let parts = find(host, level, pos).map(|(_, parts)| parts);
+    let parts = parts.unwrap_or_default();
+    let changed = state::with(|state| {
+        let dim = state.dimensions.number(level.dimension_id());
+        let around = Around { host, level };
+        let mut changed = 0;
+        for slot in slots() {
+            let at = Place { dim, pos, slot };
+            let part = parts.part(slot).map(|laid| Part::Wire(laid.wire));
+            if state.circuits.part(at) != part.as_ref() {
+                state.circuits.set_part(at, part, &around);
+                changed += 1;
+            }
+        }
+        changed
+    });
+    changed.unwrap_or(0)
+}
+
+pub fn slots() -> impl Iterator<Item = Slot> {
+    let sides = Side::ALL.into_iter().map(Slot::Face);
+    sides.chain([Slot::Center])
+}
+
+pub fn block_changed(event: &BlockChangedEvent) {
+    if is_wiring(event.old) != is_wiring(event.new) {
+        let BlockPos { x, y, z } = event.pos;
+        state::disturb(event.dimension.key().id(), [x, y, z]);
+    }
+}
+
+/// Looks at the wirings that something happened to and gives the wires their new shapes.
+pub fn level_tick(host: &mut dyn ServerHost, level: LevelRef) {
+    if !level.in_place(host) {
+        return;
+    }
+    let disturbed = state::with(|state| {
+        let dim = state.dimensions.number(level.dimension_id());
+        let all = (dim, [i32::MIN; 3])..=(dim, [i32::MAX; 3]);
+        let mine: Vec<_> = state.disturbed.range(all).copied().collect();
+        for at in &mine {
+            state.disturbed.remove(at);
+        }
+        (dim, mine)
+    });
+    let Some((dim, disturbed)) = disturbed else {
+        return;
+    };
+    for (_, pos) in disturbed {
+        settle(host, level, pos);
+    }
+    reshape(host, level, dim);
+}
+
+/// Drops the wires that nothing holds any more and looks again at what the others touch.
+fn settle(host: &mut dyn ServerHost, level: LevelRef, pos: Pos) {
+    compare(host, level, pos);
+    let Some((_, parts)) = find(host, level, pos) else {
+        return;
+    };
+    if parts.is_empty() {
+        level.remove_block(host, pos, false);
+        return;
+    }
+    for (slot, _) in parts.all() {
+        if is_held(host, level, pos, slot) == Some(false) {
+            take(host, level, pos, slot, true);
+        }
+    }
+    state::with(|state| {
+        let dim = state.dimensions.number(level.dimension_id());
+        for slot in slots() {
+            let around = Around { host, level };
+            state.circuits.recheck(Place { dim, pos, slot }, &around);
+        }
+    });
+}
+
+/// The edges of the part at `at` that reach to something, and those that go round a corner.
+fn arms(at: Place, touched: [Option<Place>; 4]) -> (u8, u8) {
+    let (mut arms, mut round) = (0, 0);
+    for (r, other) in touched.into_iter().enumerate() {
+        if let Some(other) = other {
+            arms |= 1 << r;
+            if other.pos != at.pos && other.slot != at.slot {
+                round |= 1 << r;
+            }
+        }
+    }
+    (arms, round)
+}
+
+fn reshape(host: &mut dyn ServerHost, level: LevelRef, dim: u16) {
+    let changed = state::with(|state| {
+        let changed = state.circuits.take_relinked(dim);
+        let mut blocks: BTreeMap<Pos, Vec<_>> = BTreeMap::new();
+        for at in changed {
+            let touched = state.circuits.touched(at);
+            blocks
+                .entry(at.pos)
+                .or_default()
+                .push((at.slot, arms(at, touched)));
+        }
+        blocks
+    });
+    for (pos, slots) in changed.into_iter().flatten() {
+        // One that is not loaded is looked at when it loads.
+        let Some((entity, mut parts)) = find(host, level, pos) else {
+            continue;
+        };
+        let mut is_new = false;
+        for (slot, (arms, round)) in slots {
+            is_new |= parts.shape(slot, arms, round);
+        }
+        if is_new {
+            write(host, entity, &parts);
+        }
+    }
+}
+
+/// The part of the wiring at `pos` that a player looks at.
+fn looked_at(host: &dyn Host, player: PlayerRef, level: LevelRef, pos: Pos) -> Option<Slot> {
+    let eye = player.entity().eye_position(host)?;
+    let look = player.entity().view_vector(host)?;
+    let to = std::array::from_fn(|i| eye[i] + look[i] * REACH);
+    let (outline, context) = (ClipBlock::Outline, CollisionContext::Empty);
+    let hit = level.clip(host, eye, to, outline, ClipFluid::None, context);
+    let Ok(ClipOutcome::Hit(hit)) = hit else {
+        return None;
+    };
+    let point = std::array::from_fn(|i| hit.location[i] - f64::from(pos[i]));
+    let (_, parts) = find(host, level, pos).filter(|_| hit.block == pos)?;
+    parts.hit(point)
+}
+
+struct Wiring;
+
+#[mod_api::sunrise_part]
+impl BlockPart for Wiring {
+    /// One blow breaks one part.
+    fn on_destroyed_by_player(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut OnDestroyedByPlayerEvent<'_>,
+    ) -> Option<bool> {
+        let player = host.player(event.player)?;
+        let level = player.level(host)?;
+        let drop = player.has_infinite_materials(host) != Some(true);
+        let slot = looked_at(host, player, level, event.pos);
+        if let Some(slot) = slot {
+            take(host, level, event.pos, slot, drop);
+        }
+        let state = level.block_state(host, event.pos);
+        Some(!state.is_some_and(is_wiring))
+    }
+
+    fn neighbor_changed(&self, _: &mut dyn LevelWriteHost, event: &mut NeighborChangedEvent) {
+        let BlockPos { x, y, z } = event.pos;
+        state::disturb(event.dimension.key().id(), [x, y, z]);
+    }
+
+    fn clone_item_stack(
+        &self,
+        host: &dyn Host,
+        event: &mut CloneItemStackEvent<'_>,
+    ) -> Option<ItemStack> {
+        let BlockPos { x, y, z } = event.pos;
+        let (level, pos) = (event.player.level(host)?, [x, y, z]);
+        let slot = looked_at(host, event.player, level, pos)?;
+        item(find(host, level, pos)?.1.part(slot)?.wire)
+    }
+}
+
+struct WiringEntity;
+
+#[mod_api::sunrise_part]
+impl BlockPart for WiringEntity {}
+
+#[mod_api::sunrise_part]
+impl BlockEntityPart for WiringEntity {
+    /// An explosion or a command takes the whole block: everything in it drops.
+    fn pre_remove_side_effects(
+        &self,
+        _: &mut dyn LevelRandomHost,
+        event: &mut PreRemoveSideEffectsEvent<'_>,
+    ) {
+        for (_, laid) in Parts::read(event.entity.nbt()).all() {
+            if let Err(e) = event.effects.drop_slot(item(laid.wire)) {
+                log::error!("Kubache Circuits: a wire was lost: {e:?}");
+            }
+        }
+    }
+
+    fn block_entity_update_tag(
+        &self,
+        event: &mut BlockEntityUpdateTagEvent<'_>,
+    ) -> Option<Compound> {
+        Some(event.entity.nbt().clone())
+    }
+}
+
+struct WireItem;
+
+#[mod_api::sunrise_part]
+impl ItemPart for WireItem {
+    fn use_on(&self, host: HostSide<'_>, event: &mut UseOnEvent<'_>) -> Option<InteractionResult> {
+        match host {
+            HostSide::Server(host) => use_on(host, event),
+            // The arm swings when the server has put the wire.
+            HostSide::Client(_) => None,
+        }
+    }
+}
+
+fn use_on(host: &mut dyn ServerHost, event: &UseOnEvent<'_>) -> Option<InteractionResult> {
+    let items = KEYS.get()?.items;
+    let wire = parts::wire(items.iter().position(|i| *i == event.stack.item())?);
+    let player = host.player(event.player)?;
+    let level = player.level(host)?;
+    let clicked = side_of(event.face)?;
+    let state = level.block_state(host, event.pos)?;
+    let is_replaced = host.block_states().replaceable(state) == Some(true);
+    let pos = if is_replaced {
+        event.pos
+    } else {
+        clicked.step(event.pos)
+    };
+    if player.is_spectator(host)?
+        || !player.may_build(host)?
+        || !player.may_interact_at(host, pos)?
+    {
+        return None;
+    }
+    put(host, level, pos, Slot::Face(clicked.opposite()), wire).ok()?;
+    if player.has_infinite_materials(host) != Some(true)
+        && let Some(living) = host.living(player.entity())
+    {
+        let left = event.stack.clone().shrink(1);
+        if let Err(e) = living.set_hand_item(host, event.hand, left) {
+            log::error!("Kubache Circuits: a wire was put for free: {e:?}");
+        }
+    }
+    let middle = pos.map(|c| f64::from(c) + 0.5);
+    let sound = "minecraft:block.copper.place";
+    level.play_sound(host, sound, middle, SoundSource::Blocks, 1.0, 0.8, None);
+    Some(InteractionResult::SuccessServer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_click_names_the_side_it_came_from() {
+        assert_eq!(side_of([0, 1, 0]), Some(Side::Up));
+        assert_eq!(side_of([-1, 0, 0]), Some(Side::West));
+        assert_eq!(side_of([0; 3]), None);
+    }
+
+    #[test]
+    fn arms_tell_a_corner_from_a_straight_line() {
+        let at = |pos, side| Place {
+            dim: 0,
+            pos,
+            slot: Slot::Face(side),
+        };
+        let wire = at([0; 3], Side::Down);
+        let touched = [
+            Some(at([0; 3], Side::West)),
+            None,
+            Some(at([1, 0, 0], Side::Down)),
+            Some(at([0, -1, 1], Side::North)),
+        ];
+        assert_eq!(arms(wire, touched), (0b1101, 0b1000));
+    }
+}

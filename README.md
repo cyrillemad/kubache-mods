@@ -11,6 +11,7 @@ Gameplay extensions for the [Kubache engine](https://github.com/cyrillemad/kubac
 | Extension | Source | Current boundary |
 | --- | --- | --- |
 | [Climate](climate) | Rust rules, hooks and data | Separate built-in crate. Rules can be tested alone |
+| [Circuits](circuits) | Rust rules, hooks and data | Separate built-in crate. Rules can be tested alone |
 | [Slim Title](slim-title) | Menus and player list | Optional built-in, enabled with `--features slim-title` in the composed game |
 | [Farmer's Delight](overlay/game/create-builtin/data/farmersdelight) | Recipes, items and crop data | Create hooks and a local external JAR |
 | [Drinks](overlay/game/create-builtin/assets/kubache_drinks) | Containers, models and recipes | Create hooks. Procedural sprites |
@@ -28,6 +29,7 @@ Clone the engine as `kubache` and this repository as `mods` in the same parent f
 ```sh
 python mods/check.py
 cargo test --locked --manifest-path mods/climate/rules/Cargo.toml
+cargo test --locked --manifest-path mods/circuits/rules/Cargo.toml
 python mods/compose.py --engine kubache --out community
 ```
 

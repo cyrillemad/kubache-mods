@@ -1,0 +1,20 @@
+[package]
+name = "circuits"
+version = "0.1.0"
+edition = "2024"
+# Apache-2.0 covers the Kubache wrapper. The linked mod retains its own license.
+license = "Apache-2.0"
+publish = false
+description = "mods/circuits compiled as a statically linked built-in mod"
+
+[lib]
+path = "../../mods/circuits/src/lib.rs"
+
+[dependencies]
+mod-api = { package = "sunrise-mod-api", path = "../../core/crates/sunrise-mod-api" }
+circuit-rules = { path = "../../mods/circuits/rules" }
+log = "0.4"
+
+[dev-dependencies]
+mod-api = { package = "sunrise-mod-api", path = "../../core/crates/sunrise-mod-api", features = ["testing"] }
+serde_json = "1"

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "kubache_circuits:block/wiring"
+    }
+  }
+}

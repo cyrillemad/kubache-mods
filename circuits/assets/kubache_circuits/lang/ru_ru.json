@@ -1,0 +1,20 @@
+{
+  "block.kubache_circuits.wiring": "Проводка",
+  "item.kubache_circuits.red_alloy_wire": "Провод из красного сплава",
+  "item.kubache_circuits.white_insulated_wire": "Белый изолированный провод",
+  "item.kubache_circuits.orange_insulated_wire": "Оранжевый изолированный провод",
+  "item.kubache_circuits.magenta_insulated_wire": "Пурпурный изолированный провод",
+  "item.kubache_circuits.light_blue_insulated_wire": "Голубой изолированный провод",
+  "item.kubache_circuits.yellow_insulated_wire": "Жёлтый изолированный провод",
+  "item.kubache_circuits.lime_insulated_wire": "Лаймовый изолированный провод",
+  "item.kubache_circuits.pink_insulated_wire": "Розовый изолированный провод",
+  "item.kubache_circuits.gray_insulated_wire": "Серый изолированный провод",
+  "item.kubache_circuits.light_gray_insulated_wire": "Светло-серый изолированный провод",
+  "item.kubache_circuits.cyan_insulated_wire": "Бирюзовый изолированный провод",
+  "item.kubache_circuits.purple_insulated_wire": "Фиолетовый изолированный провод",
+  "item.kubache_circuits.blue_insulated_wire": "Синий изолированный провод",
+  "item.kubache_circuits.brown_insulated_wire": "Коричневый изолированный провод",
+  "item.kubache_circuits.green_insulated_wire": "Зелёный изолированный провод",
+  "item.kubache_circuits.red_insulated_wire": "Красный изолированный провод",
+  "item.kubache_circuits.black_insulated_wire": "Чёрный изолированный провод"
+}

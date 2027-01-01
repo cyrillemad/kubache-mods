@@ -68,6 +68,8 @@ pub struct Circuits {
     pub(crate) to_tell: Vec<Id>,
     /// Gates that have switched since the last report.
     pub(crate) lit: BTreeSet<Place>,
+    /// Parts that touch something else since the last report.
+    pub(crate) relinked: BTreeSet<Place>,
 }
 
 impl Circuits {
@@ -88,6 +90,30 @@ impl Circuits {
         let mut links: Vec<_> = links.map(|(id, _)| self.nodes.get(*id).at).collect();
         links.sort_unstable();
         links
+    }
+
+    /// What each edge of the part at `at` touches.
+    pub fn touched(&self, at: Place) -> [Option<Place>; 4] {
+        let Some(id) = self.ids.get(&at) else {
+            return [None; 4];
+        };
+        let links = self.nodes.get(*id).links;
+        links.map(|link| link.map(|(other, _)| self.nodes.get(other).at))
+    }
+
+    /// The parts of this dimension that touch something else than at the last call, in order.
+    pub fn take_relinked(&mut self, dim: u16) -> Vec<Place> {
+        let (relinked, others) = std::mem::take(&mut self.relinked)
+            .into_iter()
+            .partition::<BTreeSet<_>, _>(|at| at.dim == dim);
+        self.relinked = others;
+        let is_there = |at: &Place| self.ids.contains_key(at);
+        relinked.into_iter().filter(is_there).collect()
+    }
+
+    /// Where the parts are, in no order.
+    pub fn places(&self) -> impl Iterator<Item = Place> + '_ {
+        self.ids.keys().copied()
     }
 
     /// Puts a part at `at` in place of the one there, or takes that one away.
@@ -163,8 +189,14 @@ impl Circuits {
     fn unlink(&mut self, id: Id, r: u8) {
         if let Some((other, back)) = self.nodes.get_mut(id).links[usize::from(r)].take() {
             self.nodes.get_mut(other).links[usize::from(back)] = None;
+            self.link_changed(id, other);
+        }
+    }
+
+    fn link_changed(&mut self, id: Id, other: Id) {
+        for id in [id, other] {
+            self.relinked.insert(self.nodes.get(id).at);
             self.spoil(id);
-            self.spoil(other);
         }
     }
 
@@ -180,8 +212,7 @@ impl Circuits {
                 self.unlink(other, back);
                 self.nodes.get_mut(other).links[usize::from(back)] = Some((id, r));
                 self.nodes.get_mut(id).links[usize::from(r)] = new;
-                self.spoil(id);
-                self.spoil(other);
+                self.link_changed(id, other);
             }
         }
     }
@@ -301,6 +332,30 @@ mod tests {
             [floor(0, 0, 0), floor(2, 0, 0)]
         );
         assert_eq!(circuits.links(floor(5, 0, 0)), []);
+    }
+
+    #[test]
+    fn each_part_whose_links_changed_is_told_once() {
+        let mut circuits = wires([floor(0, 0, 0), floor(2, 0, 0), floor(3, 0, 0)]);
+        circuits.take_relinked(0);
+        circuits.set_part(floor(1, 0, 0), RED, &Flat::default());
+        let changed = [floor(0, 0, 0), floor(1, 0, 0), floor(2, 0, 0)];
+        assert_eq!(circuits.take_relinked(1), []);
+        assert_eq!(circuits.take_relinked(0), changed);
+        assert_eq!(circuits.take_relinked(0), []);
+        // One that is gone is not told: nobody can show it any more.
+        circuits.set_part(floor(1, 0, 0), None, &Flat::default());
+        assert_eq!(circuits.take_relinked(0), [floor(0, 0, 0), floor(2, 0, 0)]);
+    }
+
+    #[test]
+    fn each_edge_tells_what_it_touches() {
+        let circuits = wires([floor(0, 0, 0), floor(1, 0, 0)]);
+        let east = usize::from(edge_towards(Side::Down, Side::East).unwrap());
+        let mut touched = [None; 4];
+        touched[east] = Some(floor(1, 0, 0));
+        assert_eq!(circuits.touched(floor(0, 0, 0)), touched);
+        assert_eq!(circuits.touched(floor(7, 0, 0)), [None; 4]);
     }
 
     #[test]

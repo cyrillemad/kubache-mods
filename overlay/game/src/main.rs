@@ -81,6 +81,7 @@ fn main() {
     let builtins = [
         sunrise_game::BuiltInMod { manifest_toml: staged_manifest("create"), hooks: create::hooks },
         sunrise_game::BuiltInMod { manifest_toml: staged_manifest("kubache_climate"), hooks: climate::hooks },
+        sunrise_game::BuiltInMod { manifest_toml: staged_manifest("kubache_circuits"), hooks: circuits::hooks },
         #[cfg(feature = "slim-title")]
         sunrise_game::BuiltInMod { manifest_toml: staged_manifest("slim_title"), hooks: slim_title::hooks },
     ];
