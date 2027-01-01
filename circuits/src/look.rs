@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 use circuit_rules::geometry::{Pos, Side, Slot, edge};
+use circuit_rules::graph::Part;
 use circuit_rules::wire::Wire;
 use mod_api::{
     ClientHost, Direction, Identifier, LightLayer, RegisterSpriteSourcesEvent, SectionGeometry,
@@ -195,7 +196,7 @@ impl Client {
             let is_open = (look.arms & !round) >> r & 1 == 1;
             let other = wires.get(&(pos, Slot::Face(edge(face, r as u8))));
             let other = other.filter(|_| is_open)?;
-            Some((height(known_wire(other.wire)?) * 16.0) as f32)
+            Some((height(Part::Wire(known_wire(other.wire)?)) * 16.0) as f32)
         });
         Some(Form {
             face,
@@ -272,7 +273,7 @@ pub fn tick(host: &mut dyn ClientHost) {
 }
 
 fn sprites() -> impl Iterator<Item = String> {
-    let ids = (0..WIRES).map(|n| item_id(wire(n)));
+    let ids = (0..WIRES).map(|n| item_id(Part::Wire(wire(n))));
     ids.map(|id| id.replacen(':', ":block/wire/", 1))
 }
 

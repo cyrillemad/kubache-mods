@@ -1,6 +1,7 @@
 //! The form of a wire: a few boxes on a face of its block.
 
 use circuit_rules::geometry::{Side, edge};
+use circuit_rules::graph::Part;
 use circuit_rules::wire::Wire;
 
 use crate::parts::height;
@@ -131,7 +132,7 @@ impl Pen {
 pub fn quads(form: &Form, is_glow: bool) -> Vec<Quad> {
     let Form { face, wire, .. } = *form;
     let (half, knob, core) = halves(wire);
-    let h = (height(wire) * 16.0) as f32;
+    let h = (height(Part::Wire(wire)) * 16.0) as f32;
     // All of a bare wire glows, of a covered one what shows through the slit.
     let is_bare = wire == Wire::RedAlloy;
     let has_sides = !is_glow || is_bare;

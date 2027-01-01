@@ -16,5 +16,16 @@
   "item.kubache_circuits.brown_insulated_wire": "Коричневый изолированный провод",
   "item.kubache_circuits.green_insulated_wire": "Зелёный изолированный провод",
   "item.kubache_circuits.red_insulated_wire": "Красный изолированный провод",
-  "item.kubache_circuits.black_insulated_wire": "Чёрный изолированный провод"
+  "item.kubache_circuits.black_insulated_wire": "Чёрный изолированный провод",
+  "item.kubache_circuits.or_gate": "Плитка OR",
+  "item.kubache_circuits.nor_gate": "Плитка NOR",
+  "item.kubache_circuits.not_gate": "Плитка NOT",
+  "item.kubache_circuits.and_gate": "Плитка AND",
+  "item.kubache_circuits.nand_gate": "Плитка NAND",
+  "item.kubache_circuits.xor_gate": "Плитка XOR",
+  "item.kubache_circuits.xnor_gate": "Плитка XNOR",
+  "item.kubache_circuits.buffer_gate": "Буферная плитка",
+  "item.kubache_circuits.multiplexer_gate": "Плитка-мультиплексор",
+  "item.kubache_circuits.pulse_former_gate": "Формирователь импульса",
+  "item.kubache_circuits.repeater_gate": "Плитка-повторитель"
 }

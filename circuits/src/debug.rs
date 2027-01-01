@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::sync::atomic::Ordering;
 
 use circuit_rules::geometry::Place;
+use circuit_rules::graph::Part;
 use mod_api::{
     Command, CommandArgumentValue, CommandInvocation, CommandSource, LevelRef,
     RegisterCommandsEvent, ServerHost, Text,
@@ -84,8 +85,18 @@ fn at(host: &mut dyn ServerHost, call: &CommandInvocation) -> String {
         let at = Place { dim, pos, slot };
         let known = state::with(|s| (s.graph(dim).links(at).len(), s.graph(dim).signal(at)));
         let (links, signal) = known.unwrap_or_default();
-        let (wire, arms) = (laid.wire, laid.arms);
-        format!("{slot:?} {wire:?} arms {arms:04b} links {links} signal {signal}")
+        let gate = state::with(|s| (s.graph(dim).inputs_on(at), s.graph(dim).outputs(at)));
+        let (inputs, outputs) = gate.unwrap_or_default();
+        let (part, arms) = (laid.part, laid.arms);
+        match part {
+            Part::Wire(wire) => {
+                format!("{slot:?} {wire:?} arms {arms:04b} links {links} signal {signal}")
+            }
+            Part::Gate(gate) => format!(
+                "{slot:?} {:?} turn {} mode {} links {links} in {inputs:04b} out {outputs:04b}",
+                gate.kind, gate.turn, gate.mode
+            ),
+        }
     });
     format!("{pos:?}: {}", lines.collect::<Vec<_>>().join("; "))
 }
@@ -115,7 +126,7 @@ fn check(host: &mut dyn ServerHost, _: &CommandInvocation) -> String {
         let part = parts.and_then(|(_, parts)| parts.part(at.slot));
         let same = state::with(|state| {
             let known = state.graph(at.dim).part(*at).copied();
-            known == part.map(|laid| circuit_rules::graph::Part::Wire(laid.wire))
+            known == part.map(|laid| laid.part)
         });
         wrong += i32::from(same != Some(true));
     }

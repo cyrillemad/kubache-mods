@@ -37,7 +37,7 @@ pub struct Look {
     pub y: i32,
     /// x and z in the chunk and the place in the block: `x << 8 | z << 4 | slot`.
     pub place: u16,
-    /// By the number of `parts::wire`, or `GONE`.
+    /// By the number of `parts::part`, or `GONE`.
     pub wire: u8,
     /// The edges it reaches to, and in the upper half those where it goes round a corner.
     pub arms: u8,
@@ -213,7 +213,7 @@ fn send(host: &mut dyn ServerHost, news: impl IntoIterator<Item = (u128, Message
 
 /// How the wire at `at` is drawn, and the strength of its source if it is its own.
 fn look_at(state: &mut State, at: Place) -> Option<Look> {
-    let Some(Part::Wire(wire)) = state.graph(at.dim).part(at).copied() else {
+    let Some(part @ Part::Wire(_)) = state.graph(at.dim).part(at).copied() else {
         return None;
     };
     let (arms, round) = reach(state, at);
@@ -242,7 +242,7 @@ fn look_at(state: &mut State, at: Place) -> Option<Look> {
         }
     };
     Some(Look {
-        wire: number(wire) as u8,
+        wire: number(part) as u8,
         arms: arms | round << 4,
         sources,
         ..Look::gone(at)
