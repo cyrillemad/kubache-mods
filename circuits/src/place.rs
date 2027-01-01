@@ -279,7 +279,10 @@ fn agree(
                 // A wire there may have a gate to tell now.
                 state.disturbed.extend(beside);
             }
-            if old.is_some() {
+            // A new part may take the signal of a gate in this block from the block behind.
+            let takes =
+                slots().any(|slot| is_gate(state.graph(dim).part(Place { slot, ..at }).copied()));
+            if old.is_some() || takes {
                 dark.insert(pos);
                 dark.extend(given);
             }
@@ -803,5 +806,24 @@ mod tests {
             assert!(state.heard.contains(&(0, wire)));
             assert!(state.disturbed.contains(&(0, wire)));
         }
+    }
+
+    #[test]
+    fn a_wire_over_the_output_of_a_gate_darkens_what_is_behind() {
+        let gate = Gate {
+            kind: Kind::Buffer,
+            turn: 0,
+            mode: 3,
+        };
+        let mut parts = Parts::default();
+        parts.put(FLOOR, Part::Gate(gate)).unwrap();
+        let mut state = State::default();
+        agree(&mut state, 0, [0; 3], &parts, &Open);
+        let front = edge(Side::Down, 0);
+        let wall = Slot::Face(front);
+        parts.put(wall, Part::Wire(Wire::Insulated(0))).unwrap();
+        let (changed, dark) = agree(&mut state, 0, [0; 3], &parts, &Open);
+        assert_eq!(changed, 1);
+        assert!(dark.contains(&front.step([0; 3])), "{dark:?}");
     }
 }

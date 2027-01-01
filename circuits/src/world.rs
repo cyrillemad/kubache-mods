@@ -110,7 +110,8 @@ pub fn read_gate_input(around: &dyn Around, own: Own, pos: Pos, side: Side) -> O
         Beside::Nothing => 0,
         Beside::Dust(level) => level,
         // A gate answers later, so dust that it has lit itself cannot keep it on within a tick.
-        Beside::Solid { .. } => passed_on(around, own, at, true)?,
+        // Some give one of their own: a target that was hit.
+        Beside::Solid { .. } => passed_on(around, own, at, true)?.max(around.signal(at, side)),
         Beside::Other { .. } => around.signal(at, side),
     };
     Some(level * 17)
@@ -167,6 +168,12 @@ pub fn answer_of_gate(face: Side, outputs: u8, side: Side) -> u8 {
     }
 }
 
+/// The edges where a gate gives its signal to a block. A part that it touches takes the signal
+/// instead, and the block behind that hears nothing of the gate.
+fn outputs_to_world(graph: &Circuits, at: Place) -> u8 {
+    graph.outputs(at) & open_edges(graph, at)
+}
+
 /// The strong signal that the parts at `pos` give to the one who asks. A wire must not hear
 /// another one: they would keep each other on.
 fn own_strong(graph: &Circuits, dim: u16, hears_wires: bool, pos: Pos, side: Side) -> u8 {
@@ -175,7 +182,7 @@ fn own_strong(graph: &Circuits, dim: u16, hears_wires: bool, pos: Pos, side: Sid
         let slot = Slot::Face(face);
         let at = Place { dim, pos, slot };
         match graph.part(at) {
-            Some(Part::Gate(_)) => answer_of_gate(face, graph.outputs(at), out),
+            Some(Part::Gate(_)) => answer_of_gate(face, outputs_to_world(graph, at), out),
             Some(Part::Wire(Wire::RedAlloy)) if hears_wires && face == out => {
                 outside(graph.signal(at))
             }
@@ -199,7 +206,7 @@ pub fn answer(dimension: &str, pos: Pos, side: Side, direct: bool) -> u8 {
             let wire = match *state.graph(at.dim).part(at)? {
                 Part::Wire(wire) => wire,
                 Part::Gate(_) => {
-                    let outputs = state.graph(at.dim).outputs(at);
+                    let outputs = outputs_to_world(state.graph(at.dim), at);
                     return Some(answer_of_gate(face, outputs, side));
                 }
             };
@@ -339,7 +346,7 @@ fn listen_at(state: &mut State, around: &dyn Around, dim: u16, pos: Pos) {
         let (Some(part), Slot::Face(face)) = (state.graph(dim).part(at).copied(), slot) else {
             continue;
         };
-        let open = open_edges(state, at);
+        let open = open_edges(state.graph(at.dim), at);
         let graph = state.graph(dim);
         let hears_wires = matches!(part, Part::Gate(_));
         let own: Own = &|pos, side| own_strong(graph, dim, hears_wires, pos, side);
@@ -367,8 +374,9 @@ fn listen_at(state: &mut State, around: &dyn Around, dim: u16, pos: Pos) {
     }
 }
 
-fn open_edges(state: &mut State, at: Place) -> u8 {
-    let touched = state.graph(at.dim).touched(at);
+/// The edges where a part touches no other.
+fn open_edges(graph: &Circuits, at: Place) -> u8 {
+    let touched = graph.touched(at);
     (0..4)
         .filter(|r| touched[*r].is_none())
         .map(|r| 1 << r)
@@ -437,7 +445,7 @@ pub fn join(state: &mut State, around: &dyn Around, at: Place) -> bool {
         return state.joined.remove(&at).is_some();
     };
     let old = state.joined.get(&at).copied();
-    let open = open_edges(state, at);
+    let open = open_edges(state.graph(at.dim), at);
     let wire = match part {
         Part::Wire(wire) => wire,
         // The edges where the world may hear it.
@@ -611,6 +619,8 @@ mod tests {
         /// Its level, and the side that it hangs on.
         Lever(u8, Side),
         Wiring,
+        /// A solid block that gives a signal itself, as a target that was hit.
+        Target(u8),
     }
 
     #[derive(Clone, Default)]
@@ -624,7 +634,7 @@ mod tests {
         fn block(&self, pos: Pos) -> Option<Beside> {
             Some(match self.0.get(&pos) {
                 None | Some(Block::Wiring) => Beside::Nothing,
-                Some(Block::Stone) => Beside::Solid { joins: false },
+                Some(Block::Stone | Block::Target(_)) => Beside::Solid { joins: false },
                 Some(Block::Lamp) => Beside::Solid { joins: true },
                 Some(Block::Dust(level)) => Beside::Dust(*level),
                 Some(Block::Lever(..)) => Beside::Other { joins: true },
@@ -633,7 +643,7 @@ mod tests {
 
         fn signal(&self, pos: Pos, _: Side) -> u8 {
             match self.0.get(&pos) {
-                Some(Block::Dust(level) | Block::Lever(level, _)) => *level,
+                Some(Block::Dust(level) | Block::Lever(level, _) | Block::Target(level)) => *level,
                 _ => 0,
             }
         }
@@ -1243,5 +1253,159 @@ mod tests {
         );
         assert_eq!(state::with(|state| state.late), Some(0));
         state::close();
+    }
+
+    impl circuit_rules::graph::Surroundings for Fake {
+        fn is_open(&self, _: u16, pos: Pos) -> Option<bool> {
+            Some(!matches!(
+                self.0.get(&pos),
+                Some(Block::Stone | Block::Lamp)
+            ))
+        }
+    }
+
+    #[test]
+    fn a_gate_hears_a_solid_block_that_gives_a_signal() {
+        let read =
+            |blocks: &[(Pos, Block)]| read_gate_input(&fake(blocks), &|_, _| 0, WIRE, Side::East);
+        assert_eq!(read(&[(EAST, Block::Target(9))]), Some(153));
+        assert_eq!(read(&[(EAST, Block::Target(0))]), Some(0));
+    }
+
+    #[test]
+    fn a_wire_up_the_wall_at_an_output_goes_dark_again() {
+        for (wire, behind) in [
+            (Wire::RedAlloy, Block::Stone),
+            (Wire::RedAlloy, Block::Lamp),
+            (WHITE, Block::Lamp),
+        ] {
+            let lever = ([-1, 0, 0], Block::Lever(15, FLOOR));
+            let wall = |pos| Place {
+                slot: Slot::Face(Side::East),
+                ..floor(pos)
+            };
+            let mut world = circuit(
+                &[lever, (EAST, behind), ([1, 1, 0], Block::Stone)],
+                &[([0; 3], gate(Kind::Buffer, Side::East))],
+            );
+            world.0.0.insert([0, 1, 0], Block::Wiring);
+            state::with(|state| {
+                for pos in [[0; 3], [0, 1, 0]] {
+                    let part = Some(Part::Wire(wire));
+                    state.graph(0).set_part(wall(pos), part, &world.0);
+                }
+                for at in [floor([0; 3]), wall([0; 3]), wall([0, 1, 0])] {
+                    join(state, &world.0, at);
+                    state.heard.insert((0, at.pos));
+                }
+            });
+            let signal = || state::with(|state| state.graph(0).signal(wall([0, 1, 0])));
+            let mut now = 0;
+            for _ in 0..2 {
+                world.0.0.insert(lever.0, lever.1);
+                state::with(|state| state.heard.insert((0, [0; 3])));
+                run(&mut world, now..now + 10);
+                assert_eq!(signal(), Some(254));
+                // The wire speaks for that side, not the gate under it.
+                assert_eq!(
+                    answer("test", [0; 3], Side::East, true),
+                    if wire == WHITE { 0 } else { 15 }
+                );
+                world.0.0.remove(&lever.0);
+                state::with(|state| state.heard.insert((0, [0; 3])));
+                run(&mut world, now + 10..now + 20);
+                assert_eq!(signal(), Some(0), "{wire:?} {behind:?}");
+                now += 20;
+            }
+            state::close();
+        }
+    }
+
+    /// Small circuits at random on floors, walls and ceilings: when all is quiet, every part has
+    /// heard all there is to hear.
+    #[test]
+    fn nothing_is_left_unheard() {
+        let mut dice = 7u32;
+        let mut roll = move |n: usize| {
+            dice = dice.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            (dice >> 16) as usize % n
+        };
+        let mut quiet = 0;
+        for world_number in 0..3000 {
+            state::open();
+            let mut world = Still(Fake::default(), Vec::new());
+            let mut parts: Vec<(Place, Part)> = Vec::new();
+            let all = (0..27).map(|n| [n % 3, n / 3 % 3, n / 9]);
+            for pos in all {
+                match roll(6) {
+                    0 | 1 => world.0.0.insert(pos, Block::Stone),
+                    2 => world.0.0.insert(pos, Block::Lever(15, Side::ALL[roll(6)])),
+                    3 => None,
+                    _ => {
+                        world.0.0.insert(pos, Block::Wiring);
+                        let (face, turn) = (roll(6), roll(4) as u8);
+                        let kind = [Kind::Buffer, Kind::Or, Kind::And, Kind::Not][roll(4)];
+                        let gate = Gate {
+                            kind,
+                            turn,
+                            mode: 0,
+                        };
+                        let at = |face: usize| Place {
+                            slot: Slot::Face(Side::ALL[face]),
+                            ..floor(pos)
+                        };
+                        let red = Part::Wire(Wire::RedAlloy);
+                        parts.push((at(face), Part::Gate(gate)));
+                        parts.push((at((face + 1 + roll(5)) % 6), red));
+                        None
+                    }
+                };
+            }
+            let hear = |state: &mut State| {
+                let heard = parts.iter().map(|(at, _)| (0, at.pos));
+                state.heard.extend(heard);
+            };
+            state::with(|state| {
+                state.dimensions.number("test");
+                for (at, part) in &parts {
+                    state.graph(0).set_part(*at, Some(*part), &world.0);
+                }
+                for (at, _) in &parts {
+                    join(state, &world.0, *at);
+                }
+                hear(state);
+            });
+            let look = || {
+                let look = state::with(|state| {
+                    let graph = state.graph(0);
+                    let of = |(at, _): &(Place, Part)| (graph.signal(*at), graph.is_lit(*at));
+                    parts.iter().map(of).collect::<Vec<_>>()
+                });
+                look.unwrap()
+            };
+            run(&mut world, 0..30);
+            // The levers go off.
+            for block in world.0.0.values_mut() {
+                if let Block::Lever(level, _) = block {
+                    *level = 0;
+                }
+            }
+            state::with(hear);
+            run(&mut world, 30..60);
+            let before = look();
+            let mut is_quiet = true;
+            for now in 60..70 {
+                run(&mut world, now..now + 1);
+                is_quiet &= look() == before;
+            }
+            if is_quiet {
+                quiet += 1;
+                state::with(hear);
+                run(&mut world, 70..80);
+                assert_eq!(look(), before, "{world_number}: {parts:?} {:?}", world.0.0);
+            }
+            state::close();
+        }
+        assert!(quiet > 1000, "{quiet}");
     }
 }
