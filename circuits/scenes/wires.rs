@@ -34,6 +34,7 @@ pub const RED_ALLOY: Foreign = Foreign {
     },
     board: |scene, util| {
         start(scene, util, "red_alloy", "Red Alloy Wire", 5);
+        scene.scale_scene_view(0.8);
         place(scene, util, &[LEVER, at(1, 1, 2), at(2, 1, 2)], 4);
         let walls = util.select().from_to(at(4, 1, 2), at(4, 3, 2));
         let ceiling = util.select().from_to(at(2, 3, 2), at(3, 3, 2));
@@ -111,10 +112,10 @@ pub const RANGE: Foreign = Foreign {
         switch(scene, util, &[at(0, 1, 1), at(0, 1, 3)]);
         scene.idle(25);
         let text = "Redstone dust fades after 15 blocks";
-        note(scene, text, at(15, 1, 1).center(), 110);
+        note(scene, text, util.vector().top_of(at(LONG + 1, 1, 1)), 110);
         scene.idle(125);
         let text = "Wire loses only 1 level every 17 blocks";
-        note(scene, text, at(LONG, 1, 3).center(), 110);
+        note(scene, text, util.vector().top_of(at(LONG + 1, 1, 3)), 110);
         scene.idle(125);
         scene.mark_as_finished();
     },
@@ -148,7 +149,7 @@ pub const INSULATED_WIRES: Foreign = Foreign {
         switch(scene, util, &levers[..1]);
         scene.idle(10);
         let text = "Insulated wires of different colours do not mix";
-        note(scene, text, v3(2.5, 1.2, 2.0), 100);
+        note(scene, text, v3(0.9, 1.1, 2.0), 100);
         scene.idle(45);
         switch(scene, util, &levers);
         scene.idle(65);
@@ -162,7 +163,7 @@ pub const INSULATED_WIRES: Foreign = Foreign {
         }
         scene.idle(15);
         let text = "Bare red alloy joins them";
-        note(scene, text, v3(2.5, 1.1, 2.0), 90);
+        note(scene, text, v3(0.9, 1.1, 2.0), 90);
         scene.idle(25);
         switch(scene, util, &levers[..1]);
         scene.idle(85);
@@ -185,6 +186,7 @@ pub const FACES: Foreign = Foreign {
     },
     board: |scene, util| {
         start(scene, util, "faces", "Six Sides of a Block", 3);
+        scene.scale_scene_view(1.4);
         place(scene, util, &[at(2, 1, 1), at(1, 1, 2)], 5);
         scene.idle(10);
         let wires = util.select().position(CELL);

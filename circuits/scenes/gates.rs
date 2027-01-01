@@ -5,7 +5,7 @@ use create_engine::ponder::builder::{SceneBuilder, Util};
 use create_engine::ponder::geom::{Face, Pos, at};
 use create_engine::ponder::live::Foreign;
 use create_engine::ponder::scene::Pointing;
-use create_engine::ponder::world::{State, World};
+use create_engine::ponder::world::World;
 
 use crate::MOD;
 use crate::act::{note, place, start, switch};
@@ -357,18 +357,19 @@ pub const CREATE: Foreign = Foreign {
         place(scene, util, &[levers[0], MIDDLE, levers[1]], 5);
         scene.idle(10);
         let text = "Gates control Create's machines too";
-        note(scene, text, MIDDLE.center(), 80);
+        note(scene, text, at(0, 1, 3).center(), 80);
         scene.idle(40);
         switch(scene, util, &levers[..1]);
         scene.idle(50);
 
-        switch(scene, util, &levers[1..]);
-        scene.idle(15);
         let text = "With both levers on, the clutch stops the shaft";
-        note(scene, text, at(2, 1, 3).center(), 90);
-        scene.idle(95);
-        switch(scene, util, &levers[..1]);
-        scene.idle(75);
+        note(scene, text, at(0, 1, 3).center(), 100);
+        // Twice, or the shaft looks stuck.
+        for pause in [30, 40, 40, 40] {
+            scene.idle(pause);
+            switch(scene, util, &levers[1..]);
+        }
+        scene.idle(50);
         scene.mark_as_finished();
     },
     live: || Box::new(Wired::new()),
@@ -376,6 +377,6 @@ pub const CREATE: Foreign = Foreign {
 
 /// A lever that is on, for the tests.
 #[cfg(test)]
-pub fn is_on(state: &State) -> bool {
+pub fn is_on(state: &create_engine::ponder::world::State) -> bool {
     state.get("powered") == Some("true")
 }

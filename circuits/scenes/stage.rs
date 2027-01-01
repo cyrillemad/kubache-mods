@@ -58,7 +58,7 @@ pub fn dust() -> State {
 pub fn nixie() -> State {
     State::of("create:nixie_tube")
         .facing(Face::North)
-        .with("face", "floor")
+        .with("double_face", "floor")
 }
 
 /// The floor of a scene, laid as in Create's own.

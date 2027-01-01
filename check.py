@@ -8,7 +8,7 @@ game = root / "overlay/game"
 def manifest(path):
     return tomllib.loads(path.read_text(encoding="utf-8"))
 
-for path in (root / "climate/src/lib.rs", root / "circuits/src/lib.rs", root / "slim-title/src/lib.rs", game / "src/links.rs"):
+for path in (root / "climate/src/lib.rs", root / "circuits/src/lib.rs", root / "circuits/scenes/lib.rs", root / "slim-title/src/lib.rs", game / "src/links.rs"):
     if not path.is_file():
         raise SystemExit(f"Missing {path.name}")
 for part in ("climate", "circuits", "slim-title"):
@@ -23,6 +23,8 @@ for part in ("kubache_drinks","kubache_locks","kubache_printing","farmersdelight
 for rules in ("climate/rules","circuits/rules"):
     subprocess.run(["cargo","metadata","--offline","--no-deps","--format-version","1","--locked"],
                    cwd=root/rules,stdout=subprocess.DEVNULL,check=True)
+if "circuits/scenes/lib.rs" not in manifest(root / "overlay/crates/circuit-scenes-builtin/Cargo.toml")["lib"]["path"]:
+    raise SystemExit("The Ponder scenes are not built from circuits/scenes")
 features = manifest(root / "overlay/crates/create-builtin/Cargo.toml")["features"]
 if not {"kubache", "addons"}.issubset(features["default"]):
     raise SystemExit("Extensions require gameplay and add-on registration")

@@ -188,12 +188,9 @@ fn the_shaft_stops_with_both_levers_and_starts_with_one() {
         let levers = [1, 3].map(|x| world.state(at(x, 1, 2)).is_some_and(is_on));
         (levers, world.entity(at(0, 1, 3)).unwrap().speed())
     });
-    let told = [
-        ([O, O], 32.0),
-        ([I, O], 32.0),
-        ([I, I], 0.0),
-        ([O, I], 32.0),
-    ];
+    let [runs, stands] = [([I, O], 32.0), ([I, I], 0.0)];
+    // Twice: a shaft that stood once looks stuck.
+    let told = [([O, O], 32.0), runs, stands, runs, stands, runs];
     assert_eq!(story(&seen, SETTLED), told);
 }
 
