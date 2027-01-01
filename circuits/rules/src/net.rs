@@ -5,7 +5,7 @@
 //! `signal = max(strength - distance)`.
 
 use crate::geometry::Place;
-use crate::graph::{Circuits, Id};
+use crate::graph::{Circuits, Id, Part};
 
 /// A wire with more sources than this keeps its signal instead of them.
 pub const MOST_PAIRS: usize = 16;
@@ -28,6 +28,10 @@ pub fn outside(signal: u8) -> u8 {
 #[derive(Debug, Default)]
 pub(crate) struct Net {
     cells: Vec<Id>,
+    /// Its wires the world looks at.
+    pub watched: Vec<Id>,
+    /// The gates that listen to it.
+    pub gates: Vec<Id>,
     /// Too many sources for pairs: each cell keeps its signal.
     is_dense: bool,
     /// A part or a link of it has changed since it was built.
@@ -43,12 +47,15 @@ pub(crate) enum Feed {
 
 #[derive(Debug, Default)]
 pub(crate) struct Nets {
-    nets: Slab<Net>,
+    pub nets: Slab<Net>,
     strengths: Slab<u8>,
+    /// Sources that may have a new strength, and the last one told, by number.
+    moved: Vec<u32>,
+    told: Vec<u8>,
     /// Cells whose net has to be built again.
     stale: Vec<Id>,
     /// Nets a source of which has changed.
-    changed: Vec<u32>,
+    pub changed: Vec<u32>,
     visits: u64,
     /// Marks the cells of one walk.
     walk: u32,
@@ -99,31 +106,74 @@ impl<T> Slab<T> {
     }
 }
 
+impl Nets {
+    pub fn add_source(&mut self, strength: u8) -> SourceId {
+        let source = self.strengths.put(strength);
+        self.moved.push(source);
+        SourceId(source)
+    }
+
+    pub fn remove_source(&mut self, source: SourceId) {
+        self.strengths.take(source.0);
+        self.moved.push(source.0);
+    }
+
+    /// Returns whether it is a new one.
+    pub fn set_strength(&mut self, source: SourceId, strength: u8) -> bool {
+        let old = std::mem::replace(self.strengths.get_mut(source.0), strength);
+        if old != strength {
+            self.moved.push(source.0);
+        }
+        old != strength
+    }
+
+    pub fn take_moved(&mut self) -> Vec<(SourceId, u8)> {
+        let mut moved = std::mem::take(&mut self.moved);
+        moved.sort_unstable();
+        moved.dedup();
+        moved.retain(|source| {
+            let id = *source as usize;
+            if self.told.len() <= id {
+                self.told.resize(id + 1, 0);
+            }
+            let strength = self.strengths.find(*source).copied().unwrap_or(0);
+            std::mem::replace(&mut self.told[id], strength) != strength
+        });
+        let named = |source: u32| (SourceId(source), self.told[source as usize]);
+        moved.into_iter().map(named).collect()
+    }
+}
+
 impl Circuits {
     /// What the world gives at `port`, 0 to 255.
     pub fn set_input(&mut self, port: Port, strength: u8) {
         let Some(&id) = self.ids.get(&port.at) else {
             return;
         };
-        match self.nodes.get(id).input {
-            Some(source) => self.set_strength(id, source, strength),
+        let node = self.nodes.get_mut(id);
+        if let Some(memory) = &mut node.memory {
+            let Some(r) = port.edge else {
+                return;
+            };
+            let given = &mut memory.given[usize::from(r & 3)];
+            if std::mem::replace(given, strength) != strength {
+                self.pokes.push(id);
+            }
+            return;
+        }
+        match node.input {
+            Some(source) => {
+                if self.nets.set_strength(source, strength) {
+                    self.nets.changed.extend(node.net);
+                }
+            }
             // Kept once it is there, so that a lever builds no net again.
             None if strength > 0 => {
-                let source = SourceId(self.nets.strengths.put(strength));
-                self.nodes.get_mut(id).input = Some(source);
+                node.input = Some(self.nets.add_source(strength));
                 self.spoil(id);
             }
             None => {}
         }
-    }
-
-    fn set_strength(&mut self, cell: Id, source: SourceId, strength: u8) {
-        let old = self.nets.strengths.get_mut(source.0);
-        if *old == strength {
-            return;
-        }
-        *old = strength;
-        self.nets.changed.extend(self.nodes.get(cell).net);
     }
 
     pub fn strength(&self, source: SourceId) -> u8 {
@@ -146,6 +196,9 @@ impl Circuits {
 
     pub(crate) fn signal_of(&self, id: Id) -> u8 {
         let node = self.nodes.get(id);
+        if node.memory.is_some() {
+            return 0;
+        }
         if node.net.is_none_or(|net| self.nets.nets.get(net).is_stale) {
             return self.signal_by_walking(id);
         }
@@ -170,7 +223,7 @@ impl Circuits {
             }
             let mut next = Vec::new();
             for id in ring {
-                if let Some(source) = self.nodes.get(id).input {
+                for source in self.sources_at(id) {
                     best = best.max(self.strength(source).saturating_sub(far));
                 }
                 next.extend(self.wires_beside(id).filter(|id| seen.insert(*id)));
@@ -181,17 +234,31 @@ impl Circuits {
     }
 
     fn wires_beside(&self, id: Id) -> impl Iterator<Item = Id> + use<> {
-        self.nodes
-            .get(id)
-            .links
-            .into_iter()
-            .flatten()
-            .map(|(id, _)| id)
+        let links = self.nodes.get(id).links.map(|link| {
+            let (other, _) = link?;
+            self.nodes.get(other).memory.is_none().then_some(other)
+        });
+        links.into_iter().flatten()
     }
 
-    /// The net of `id` has to be built again.
+    /// What gives a signal right to this wire: the world and the gates at its edges.
+    fn sources_at(&self, id: Id) -> impl Iterator<Item = SourceId> + use<> {
+        let node = self.nodes.get(id);
+        let gates = node.links.map(|link| {
+            let (other, back) = link?;
+            self.nodes.get(other).memory.as_ref()?.sources[usize::from(back)]
+        });
+        gates.into_iter().chain([node.input]).flatten()
+    }
+
+    /// What `id` touches or gives has changed.
     pub(crate) fn spoil(&mut self, id: Id) {
-        if let Some(net) = self.nodes.get(id).net {
+        let node = self.nodes.get(id);
+        if node.memory.is_some() {
+            self.pokes.push(id);
+            return;
+        }
+        if let Some(net) = node.net {
             self.nets.nets.get_mut(net).is_stale = true;
         }
         self.nets.stale.push(id);
@@ -200,18 +267,20 @@ impl Circuits {
     /// Lets go of what `id` has, before it is taken out of the graph.
     pub(crate) fn forget(&mut self, id: Id) {
         self.spoil(id);
-        if let Some(source) = self.nodes.get(id).input {
-            self.nets.strengths.take(source.0);
+        let node = self.nodes.get(id);
+        let given = node.memory.as_ref().map_or([None; 4], |gate| gate.sources);
+        for source in given.into_iter().chain([node.input]).flatten() {
+            self.nets.remove_source(source);
         }
     }
 
-    /// Takes what has changed to where it can be read.
-    pub fn run(&mut self, _now: u64) {
+    /// Builds the nets that need it. After this `nets.changed` has each net once.
+    pub(crate) fn refresh(&mut self) {
         self.build_nets();
-        let mut changed = std::mem::take(&mut self.nets.changed);
-        changed.sort_unstable();
-        changed.dedup();
-        for net in changed {
+        self.nets.changed.sort_unstable();
+        self.nets.changed.dedup();
+        for i in 0..self.nets.changed.len() {
+            let net = self.nets.changed[i];
             if self.nets.nets.find(net).is_some_and(|net| net.is_dense) {
                 self.fill(net);
             }
@@ -229,10 +298,8 @@ impl Circuits {
             let Some(node) = self.nodes.find(seed) else {
                 continue;
             };
-            if node
-                .net
-                .is_some_and(|net| !self.nets.nets.get(net).is_stale)
-            {
+            let is_built = |net| !self.nets.nets.get(net).is_stale;
+            if node.memory.is_some() || node.net.is_some_and(is_built) {
                 continue;
             }
             let net = self.nets.nets.put(Net::default());
@@ -261,25 +328,36 @@ impl Circuits {
 
     /// Works out how the sources of a new net reach its cells.
     fn feed(&mut self, net: u32, cells: Vec<Id>) {
-        let inputs = cells
-            .iter()
-            .filter_map(|id| Some((self.nodes.get(*id).input?, *id)));
-        let inputs: Vec<_> = inputs.collect();
+        let (mut inputs, mut watched, mut gates) = (Vec::new(), Vec::new(), Vec::new());
+        for id in &cells {
+            inputs.extend(self.sources_at(*id).map(|source| (source, *id)));
+            let node = self.nodes.get(*id);
+            watched.extend(node.watched.map(|_| *id));
+            for (other, back) in node.links.iter().flatten() {
+                if let Part::Gate(gate) = self.nodes.get(*other).part
+                    && gate.inputs() >> back & 1 == 1
+                {
+                    gates.push(*other);
+                }
+            }
+        }
         let is_dense = inputs.len() > MOST_PAIRS;
         for id in &cells {
             self.nodes.get_mut(*id).feed = Feed::Pairs(Vec::new());
         }
         *self.nets.nets.get_mut(net) = Net {
             cells,
+            watched,
+            gates,
             is_dense,
             is_stale: false,
         };
-        if is_dense {
-            self.fill(net);
-            return;
-        }
-        for (source, id) in inputs {
-            self.spread(source, id);
+        self.nets.changed.push(net);
+        // One with many sources is filled with the other changed nets.
+        if !is_dense {
+            for (source, id) in inputs {
+                self.spread(source, id);
+            }
         }
     }
 
@@ -317,9 +395,8 @@ impl Circuits {
         self.nets.visits += cells.len() as u64;
         let mut by_signal: Vec<Vec<Id>> = vec![Vec::new(); 256];
         for id in &cells {
-            let node = self.nodes.get_mut(*id);
-            node.feed = Feed::Ready(0);
-            if let Some(source) = node.input {
+            self.nodes.get_mut(*id).feed = Feed::Ready(0);
+            for source in self.sources_at(*id) {
                 by_signal[usize::from(self.strength(source))].push(*id);
             }
         }

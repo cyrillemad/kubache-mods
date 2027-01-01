@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use crate::gate::{Gate, Kind};
 use crate::geometry::{Place, Pos, Side, Slot};
 use crate::graph::{Circuits, Part, Surroundings};
 use crate::net::Port;
@@ -69,6 +70,22 @@ impl Dice {
         face(pos, Side::ALL[self.roll(6) as usize])
     }
 
+    pub fn gate(&mut self) -> Part {
+        let kinds = [
+            Kind::Nor,
+            Kind::Not,
+            Kind::Xor,
+            Kind::Buffer,
+            Kind::Pulse,
+            Kind::Repeater,
+        ];
+        Part::Gate(Gate {
+            kind: kinds[self.roll(6) as usize],
+            turn: self.roll(4) as u8,
+            mode: self.roll(3) as u8,
+        })
+    }
+
     pub fn wire(&mut self) -> Part {
         Part::Wire(match self.roll(4) {
             0 => Wire::Insulated(0),
@@ -76,4 +93,30 @@ impl Dice {
             _ => Wire::RedAlloy,
         })
     }
+}
+
+/// When a gate of its own goes on and off, by when its back does.
+pub fn trace(kind: Kind, mode: u8, inputs: &[(u64, bool)]) -> Vec<(u64, bool)> {
+    let mut circuits = Circuits::new();
+    let at = floor(0, 0, 0);
+    let gate = Gate {
+        kind,
+        turn: 0,
+        mode,
+    };
+    circuits.set_part(at, Some(Part::Gate(gate)), &Flat::default());
+    let (mut was_on, mut story) = (false, Vec::new());
+    for now in 0..600 {
+        for (_, on) in inputs.iter().filter(|(at, _)| *at == now) {
+            let port = Port { at, edge: Some(2) };
+            circuits.set_input(port, if *on { 255 } else { 0 });
+        }
+        circuits.run(now);
+        let is_on = circuits.outputs(at) != 0;
+        if is_on != was_on {
+            story.push((now, is_on));
+            was_on = is_on;
+        }
+    }
+    story
 }

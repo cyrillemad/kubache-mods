@@ -1,14 +1,27 @@
 //! Which parts there are and which of them touch.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
+use crate::gate::{Gate, Memory};
 use crate::geometry::{Place, Pos, Side, Slot, edge, edge_towards};
 use crate::net::{Feed, Nets, Slab, SourceId};
+use crate::queue::Queue;
 use crate::wire::{Wire, joins};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
     Wire(Wire),
+    Gate(Gate),
+}
+
+impl Part {
+    /// The edges something can touch.
+    fn edges(self) -> u8 {
+        match self {
+            Part::Wire(_) => 0xF,
+            Part::Gate(gate) => gate.inputs() | gate.outputs(),
+        }
+    }
 }
 
 /// What the graph asks about the world.
@@ -23,8 +36,12 @@ pub(crate) type Id = u32;
 
 #[derive(Debug)]
 pub(crate) struct Node {
-    at: Place,
-    part: Part,
+    pub at: Place,
+    pub part: Part,
+    /// What a gate keeps; a wire has none.
+    pub memory: Option<Box<Memory>>,
+    /// The level last told of a wire the world looks at.
+    pub watched: Option<u8>,
     /// What each edge touches, with the edge of the other part.
     pub links: [Option<(Id, u8)>; 4],
     /// What the world gives here.
@@ -40,6 +57,13 @@ pub struct Circuits {
     pub(crate) nodes: Slab<Node>,
     pub(crate) ids: HashMap<Place, Id>,
     pub(crate) nets: Nets,
+    pub(crate) queue: Queue,
+    /// Gates that have to look at their inputs.
+    pub(crate) pokes: Vec<Id>,
+    /// Watched wires that may have a new level.
+    pub(crate) to_tell: Vec<Id>,
+    /// Gates that have switched since the last report.
+    pub(crate) lit: BTreeSet<Place>,
 }
 
 impl Circuits {
@@ -67,17 +91,23 @@ impl Circuits {
         if self.part(at) == part.as_ref() {
             return;
         }
-        if let Some(id) = self.ids.remove(&at) {
+        let old = self.ids.remove(&at).and_then(|id| {
             for r in 0..4 {
                 self.unlink(id, r);
             }
             self.forget(id);
-            self.nodes.take(id);
-        }
+            self.nodes.take(id)
+        });
         if let Some(part) = part {
+            let memory = match part {
+                Part::Wire(_) => None,
+                Part::Gate(gate) => Some(Box::new(self.memory_for(gate, old))),
+            };
             let id = self.nodes.put(Node {
                 at,
                 part,
+                memory,
+                watched: None,
                 links: [None; 4],
                 input: None,
                 net: None,
@@ -91,6 +121,24 @@ impl Circuits {
         for other in bystanders(at) {
             self.recheck(other, around);
         }
+    }
+
+    /// A gate turned or set to another mode goes on from where it was.
+    fn memory_for(&mut self, gate: Gate, old: Option<Node>) -> Memory {
+        let mut memory = Memory::default();
+        if let Some((Part::Gate(was), old)) = old.and_then(|old| Some((old.part, old.memory?))) {
+            memory.given = old.given;
+            if was.kind == gate.kind {
+                (memory.is_lit, memory.was_on, memory.due) = (old.is_lit, old.was_on, old.due);
+            }
+        }
+        let strength = if memory.is_lit { u8::MAX } else { 0 };
+        for (r, source) in memory.sources.iter_mut().enumerate() {
+            if gate.outputs() >> r & 1 == 1 {
+                *source = Some(self.nets.add_source(strength));
+            }
+        }
+        memory
     }
 
     /// Looks again at what `at` touches: a block beside it has changed.
@@ -172,10 +220,17 @@ impl Circuits {
             let is_open = around.is_open(at.dim, next);
             link.filter(|_| is_open.unwrap_or(old == link))
         };
-        link.filter(|(other, _)| {
-            let (Part::Wire(a), Part::Wire(b)) =
-                (self.nodes.get(id).part, self.nodes.get(*other).part);
-            joins(a, b)
+        link.filter(|(other, back)| {
+            let (a, other) = (self.nodes.get(id).part, self.nodes.get(*other));
+            let b = other.part;
+            a.edges() >> r & 1 == 1
+                && b.edges() >> back & 1 == 1
+                && match (a, b) {
+                    (Part::Wire(a), Part::Wire(b)) => joins(a, b),
+                    // Only a wire goes round a corner.
+                    (Part::Gate(_), Part::Gate(_)) => other.at.pos != beyond.pos,
+                    _ => true,
+                }
         })
     }
 }

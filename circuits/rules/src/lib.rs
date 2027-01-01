@@ -5,9 +5,12 @@
 //! net's sources: a wire knows only how far each of them is.
 #![forbid(unsafe_code)]
 
+pub mod gate;
 pub mod geometry;
 pub mod graph;
 pub mod net;
+mod queue;
+pub mod run;
 #[cfg(test)]
 mod test_world;
 pub mod wire;
