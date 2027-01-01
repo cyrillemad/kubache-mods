@@ -3,6 +3,7 @@
 //! (`mods/circuits/rules`); this crate binds it to the mod API. After Project: Red by MrTJP,
 //! see LICENSES/ProjectRed-MIT.txt.
 
+mod click;
 mod debug;
 mod glow;
 mod look;
@@ -20,10 +21,10 @@ use std::sync::Arc;
 use mod_api::{
     AddSectionGeometryEvent, BlockChangedEvent, BuildCreativeModeTabContentsEvent, ChunkLoadEvent,
     ChunkSentEvent, ChunkUnwatchEvent, ClientHost, ClientPlayerLoggingOutEvent, ClientReloadHost,
-    ClientResourcesReloadedEvent, ClientSetupContext, ClientSetupEvent, ClientTickPostEvent, Hooks,
+    ClientResourcesReloadedEvent, ClientSetupContext, ClientSetupEvent, ClientTickPostEvent, Flow, Hooks,
     HostSide, LevelHost, LevelLoadEvent, LevelTickPostEvent, PlayerLoggedOutEvent,
     PrepareRenderBuffersEvent, RegisterCommandsEvent, RegisterRenderPipelinesEvent,
-    RegisterSpriteSourcesEvent, Registrar, RegistrationContext, RenderLevelStageEvent,
+    RegisterSpriteSourcesEvent, Registrar, RegistrationContext, RenderLevelStageEvent, RightClickBlockEvent,
     ServerAboutToStartEvent, ServerHost, ServerStoppedEvent, ServerStoppingEvent, ServerTickEvent,
     ServerTickPhase, WorldSaveStartEvent,
 };
@@ -99,6 +100,10 @@ impl Hooks for Circuits {
 
     fn block_changed(&self, _: &dyn LevelHost, event: &mut BlockChangedEvent) {
         place::block_changed(event);
+    }
+
+    fn right_click_block(&self, host: HostSide, event: &mut RightClickBlockEvent<'_>) -> Flow {
+        click::right_click(host, event)
     }
 
     fn chunk_sent(&self, _: &mut dyn ServerHost, event: &mut ChunkSentEvent) {

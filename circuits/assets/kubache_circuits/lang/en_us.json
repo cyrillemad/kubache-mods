@@ -27,5 +27,7 @@
   "item.kubache_circuits.buffer_gate": "Buffer Gate",
   "item.kubache_circuits.multiplexer_gate": "Multiplexer",
   "item.kubache_circuits.pulse_former_gate": "Pulse Former",
-  "item.kubache_circuits.repeater_gate": "Repeater Gate"
+  "item.kubache_circuits.repeater_gate": "Repeater Gate",
+  "message.kubache_circuits.delay": "Delay: %s ticks",
+  "message.kubache_circuits.mode": "Mode %s of %s"
 }

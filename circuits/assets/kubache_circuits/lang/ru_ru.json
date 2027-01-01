@@ -27,5 +27,7 @@
   "item.kubache_circuits.buffer_gate": "Буферная плитка",
   "item.kubache_circuits.multiplexer_gate": "Плитка-мультиплексор",
   "item.kubache_circuits.pulse_former_gate": "Формирователь импульса",
-  "item.kubache_circuits.repeater_gate": "Плитка-повторитель"
+  "item.kubache_circuits.repeater_gate": "Плитка-повторитель",
+  "message.kubache_circuits.delay": "Задержка, тиков: %s",
+  "message.kubache_circuits.mode": "Режим %s из %s"
 }
