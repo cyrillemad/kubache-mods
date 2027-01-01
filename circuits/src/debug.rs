@@ -36,7 +36,17 @@ pub fn register(event: &mut RegisterCommandsEvent<'_>) {
 const OFF: &str = "no circuits are open";
 
 fn info(_: &mut dyn ServerHost, _: &CommandInvocation) -> String {
-    let line = state::with(|state| format!("{} parts", state.circuits.places().count()));
+    let line = state::with(|state| {
+        let (mut parts, mut visits) = (0, 0);
+        for (_, graph) in state.graphs() {
+            parts += graph.places().count();
+            visits += graph.take_visits();
+        }
+        format!(
+            "{parts} parts, {visits} visits since asked, {} late ticks",
+            state.late
+        )
+    });
     line.unwrap_or_else(|| OFF.to_owned())
 }
 
@@ -59,11 +69,11 @@ fn at(host: &mut dyn ServerHost, call: &CommandInvocation) -> String {
     let lines = parts.all().map(|(slot, laid)| {
         let dim = state::with(|state| state.dimensions.number(level.dimension_id()));
         let dim = dim.unwrap_or(0);
-        let links = state::with(|s| s.circuits.links(Place { dim, pos, slot }).len());
-        format!(
-            "{slot:?} {:?} arms {:04b} links {links:?}",
-            laid.wire, laid.arms
-        )
+        let at = Place { dim, pos, slot };
+        let known = state::with(|s| (s.graph(dim).links(at).len(), s.graph(dim).signal(at)));
+        let (links, signal) = known.unwrap_or_default();
+        let (wire, arms) = (laid.wire, laid.arms);
+        format!("{slot:?} {wire:?} arms {arms:04b} links {links} signal {signal}")
     });
     format!("{pos:?}: {}", lines.collect::<Vec<_>>().join("; "))
 }
@@ -71,7 +81,9 @@ fn at(host: &mut dyn ServerHost, call: &CommandInvocation) -> String {
 /// How many places differ between the graph and the blocks of the loaded chunks.
 fn check(host: &mut dyn ServerHost, _: &CommandInvocation) -> String {
     let Some(places) = state::with(|state| {
-        let places = state.circuits.places();
+        let places = state.graphs().flat_map(|(_, graph)| graph.places());
+        let places: Vec<_> = places.collect();
+        let places = places.into_iter();
         let named = places.filter_map(|at| Some((state.dimensions.id(at.dim)?.to_owned(), at)));
         named.collect::<Vec<_>>()
     }) else {
@@ -90,7 +102,7 @@ fn check(host: &mut dyn ServerHost, _: &CommandInvocation) -> String {
         let parts = place::find(host, level, at.pos);
         let part = parts.and_then(|(_, parts)| parts.part(at.slot));
         let same = state::with(|state| {
-            let known = state.circuits.part(*at).copied();
+            let known = state.graph(at.dim).part(*at).copied();
             known == part.map(|laid| circuit_rules::graph::Part::Wire(laid.wire))
         });
         wrong += i32::from(same != Some(true));

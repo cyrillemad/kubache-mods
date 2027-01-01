@@ -1,6 +1,6 @@
 //! Puts wires into the world and takes them out.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 use circuit_rules::geometry::{Place, Pos, Side, Slot};
@@ -8,17 +8,18 @@ use circuit_rules::graph::Part;
 use circuit_rules::wire::Wire;
 use mod_api::{
     BlockChangedEvent, BlockEntityPart, BlockEntityRef, BlockEntityShapes,
-    BlockEntityUpdateTagEvent, BlockFace, BlockKey, BlockPart, BlockPos, BlockState,
-    BlockUpdateFlags, ClipBlock, ClipFluid, ClipOutcome, CloneItemStackEvent, CollisionContext,
-    Compound, CreativeTabEditError, CreativeTabOutput, CreativeTabPlacement, CreativeTabVisibility,
-    Host, HostBlockStates, HostSide, InteractionResult, ItemKey, ItemPart, ItemStack,
-    LevelRandomHost, LevelRef, LevelWriteHost, NeighborChangedEvent, OnDestroyedByPlayerEvent,
-    PlayerRef, PreRemoveSideEffectsEvent, Registrar, ServerHost, SoundSource, SupportType,
-    UseOnEvent,
+    BlockEntityUpdateTagEvent, BlockFace, BlockKey, BlockPart, BlockPos, BlockSignalEvent,
+    BlockState, BlockUpdateFlags, ClipBlock, ClipFluid, ClipOutcome, CloneItemStackEvent,
+    CollisionContext, Compound, CreativeTabEditError, CreativeTabOutput, CreativeTabPlacement,
+    CreativeTabVisibility, Host, HostBlockStates, HostSide, InteractionResult, IsSignalSourceEvent,
+    ItemKey, ItemPart, ItemStack, LevelHost, LevelRandomHost, LevelRef, LevelWriteHost,
+    NeighborChangedEvent, OnDestroyedByPlayerEvent, PlayerRef, PreRemoveSideEffectsEvent,
+    Registrar, ServerHost, SoundSource, SupportType, UseOnEvent,
 };
 
 use crate::parts::{self, Parts, WIRES};
 use crate::state::{self, Around};
+use crate::world;
 
 pub const ID: &str = "kubache_circuits:wiring";
 const WET: &str = "kubache_circuits:wiring[waterlogged=true]";
@@ -211,27 +212,42 @@ pub fn take(
 }
 
 /// Brings the graph to what the block at `pos` holds. Returns how many parts differed.
-pub fn compare(host: &dyn ServerHost, level: LevelRef, pos: Pos) -> u32 {
-    if level.block_state(host, pos).is_none() {
+pub fn compare(host: &mut dyn ServerHost, level: LevelRef, pos: Pos) -> u32 {
+    let Some(block) = level.block_state(host, pos) else {
         return 0;
-    }
+    };
     let parts = find(host, level, pos).map(|(_, parts)| parts);
     let parts = parts.unwrap_or_default();
     let changed = state::with(|state| {
         let dim = state.dimensions.number(level.dimension_id());
         let around = Around { host, level };
-        let mut changed = 0;
+        let (mut changed, mut dark) = (0, BTreeSet::new());
         for slot in slots() {
             let at = Place { dim, pos, slot };
             let part = parts.part(slot).map(|laid| Part::Wire(laid.wire));
-            if state.circuits.part(at) != part.as_ref() {
-                state.circuits.set_part(at, part, &around);
-                changed += 1;
+            if state.graph(dim).part(at) == part.as_ref() {
+                continue;
             }
+            // What is gone gives no signal any more, nor does the block it stood on.
+            if state.graph(dim).part(at).is_some() {
+                dark.insert(pos);
+                if let Slot::Face(side) = slot {
+                    dark.insert(side.step(pos));
+                }
+            }
+            state.graph(dim).set_part(at, part, &around);
+            state.joined.remove(&at);
+            state.disturbed.insert((dim, pos));
+            state.heard.insert((dim, pos));
+            changed += 1;
         }
-        changed
+        (changed, dark)
     });
-    changed.unwrap_or(0)
+    let (changed, dark) = changed.unwrap_or_default();
+    for pos in dark {
+        world::notify(host, level, pos, block);
+    }
+    changed
 }
 
 pub fn slots() -> impl Iterator<Item = Slot> {
@@ -240,10 +256,30 @@ pub fn slots() -> impl Iterator<Item = Slot> {
 }
 
 pub fn block_changed(event: &BlockChangedEvent) {
-    if is_wiring(event.old) != is_wiring(event.new) {
-        let BlockPos { x, y, z } = event.pos;
-        state::disturb(event.dimension.key().id(), [x, y, z]);
+    if event.old.block() == event.new.block() {
+        return;
     }
+    let BlockPos { x, y, z } = event.pos;
+    let (pos, dimension) = ([x, y, z], event.dimension.key().id());
+    if is_wiring(event.old) || is_wiring(event.new) {
+        state::disturb(dimension, pos);
+    }
+    state::with(|state| {
+        let dim = state.dimensions.number(dimension);
+        if state.graph(dim).is_empty() {
+            return;
+        }
+        // A bare wire powers the block it stands on, so it also looks at what is beside that. The
+        // game tells it only of what is beside itself.
+        for under in Side::ALL.map(|side| side.step(pos)) {
+            for side in Side::ALL {
+                let (pos, slot) = (side.step(under), Slot::Face(side.opposite()));
+                if state.graph(dim).part(Place { dim, pos, slot }).is_some() {
+                    state.disturbed.insert((dim, pos));
+                }
+            }
+        }
+    });
 }
 
 /// Looks at the wirings that something happened to and gives the wires their new shapes.
@@ -253,28 +289,32 @@ pub fn level_tick(host: &mut dyn ServerHost, level: LevelRef) {
     }
     let disturbed = state::with(|state| {
         let dim = state.dimensions.number(level.dimension_id());
-        let all = (dim, [i32::MIN; 3])..=(dim, [i32::MAX; 3]);
-        let mine: Vec<_> = state.disturbed.range(all).copied().collect();
-        for at in &mine {
-            state.disturbed.remove(at);
-        }
+        let mine = state::take_in(&mut state.disturbed, dim);
         (dim, mine)
     });
     let Some((dim, disturbed)) = disturbed else {
         return;
     };
-    for (_, pos) in disturbed {
-        settle(host, level, pos);
+    for pos in &disturbed {
+        settle(host, level, *pos);
     }
-    reshape(host, level, dim);
+    let places = disturbed.into_iter().flat_map(|pos| {
+        let slots = slots();
+        slots.map(move |slot| Place { dim, pos, slot })
+    });
+    reshape(host, level, dim, places.collect());
 }
 
 /// Drops the wires that nothing holds any more and looks again at what the others touch.
 fn settle(host: &mut dyn ServerHost, level: LevelRef, pos: Pos) {
-    compare(host, level, pos);
-    let Some((_, parts)) = find(host, level, pos) else {
+    let is_new = compare(host, level, pos) > 0;
+    let Some((entity, parts)) = find(host, level, pos) else {
         return;
     };
+    if is_new {
+        // A command or a structure put it here, which gives a block no outline.
+        write(host, entity, &parts);
+    }
     if parts.is_empty() {
         level.remove_block(host, pos, false);
         return;
@@ -288,12 +328,12 @@ fn settle(host: &mut dyn ServerHost, level: LevelRef, pos: Pos) {
         let dim = state.dimensions.number(level.dimension_id());
         for slot in slots() {
             let around = Around { host, level };
-            state.circuits.recheck(Place { dim, pos, slot }, &around);
+            state.graph(dim).recheck(Place { dim, pos, slot }, &around);
         }
     });
 }
 
-/// The edges of the part at `at` that reach to something, and those that go round a corner.
+/// The edges of the part at `at` that reach to another part, and those that go round a corner.
 fn arms(at: Place, touched: [Option<Place>; 4]) -> (u8, u8) {
     let (mut arms, mut round) = (0, 0);
     for (r, other) in touched.into_iter().enumerate() {
@@ -307,26 +347,38 @@ fn arms(at: Place, touched: [Option<Place>; 4]) -> (u8, u8) {
     (arms, round)
 }
 
-fn reshape(host: &mut dyn ServerHost, level: LevelRef, dim: u16) {
-    let changed = state::with(|state| {
-        let changed = state.circuits.take_relinked(dim);
+/// Finds out what these wires, and those with new links, are joined to, and shows it.
+fn reshape(host: &mut dyn ServerHost, level: LevelRef, dim: u16, mut places: BTreeSet<Place>) {
+    let tag = world::joins(host);
+    let shapes = state::with(|state| {
+        places.extend(state.graph(dim).take_relinked(dim));
+        let around = world::Level {
+            host,
+            level,
+            joins: tag,
+        };
         let mut blocks: BTreeMap<Pos, Vec<_>> = BTreeMap::new();
-        for at in changed {
-            let touched = state.circuits.touched(at);
-            blocks
-                .entry(at.pos)
-                .or_default()
-                .push((at.slot, arms(at, touched)));
+        for at in places {
+            world::join(state, &around, at);
+            if state.graph(dim).part(at).is_none() {
+                continue;
+            }
+            // Another edge may be open to the world now.
+            state.heard.insert((dim, at.pos));
+            let (arms, round) = arms(at, state.graph(dim).touched(at));
+            let joined = state.joined.get(&at).copied().unwrap_or(0);
+            let slots = blocks.entry(at.pos).or_default();
+            slots.push((at.slot, arms | joined, round));
         }
         blocks
     });
-    for (pos, slots) in changed.into_iter().flatten() {
+    for (pos, slots) in shapes.into_iter().flatten() {
         // One that is not loaded is looked at when it loads.
         let Some((entity, mut parts)) = find(host, level, pos) else {
             continue;
         };
         let mut is_new = false;
-        for (slot, (arms, round)) in slots {
+        for (slot, arms, round) in slots {
             is_new |= parts.shape(slot, arms, round);
         }
         if is_new {
@@ -371,7 +423,19 @@ impl BlockPart for Wiring {
         Some(!state.is_some_and(is_wiring))
     }
 
+    fn block_signal(&self, _: &dyn LevelHost, event: &mut BlockSignalEvent) {
+        world::block_signal(event);
+    }
+
+    fn is_signal_source(&self, _: &dyn LevelHost, event: &mut IsSignalSourceEvent) {
+        event.source = true;
+    }
+
     fn neighbor_changed(&self, _: &mut dyn LevelWriteHost, event: &mut NeighborChangedEvent) {
+        // The circuits know of each other already.
+        if KEYS.get().is_some_and(|keys| keys.block == event.changed) {
+            return;
+        }
         let BlockPos { x, y, z } = event.pos;
         state::disturb(event.dimension.key().id(), [x, y, z]);
     }

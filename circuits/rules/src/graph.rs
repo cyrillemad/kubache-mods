@@ -111,6 +111,10 @@ impl Circuits {
         relinked.into_iter().filter(is_there).collect()
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.ids.is_empty()
+    }
+
     /// Where the parts are, in no order.
     pub fn places(&self) -> impl Iterator<Item = Place> + '_ {
         self.ids.keys().copied()

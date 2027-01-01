@@ -7,11 +7,12 @@ mod debug;
 pub mod parts;
 mod place;
 mod state;
+mod world;
 
 use mod_api::{
     BlockChangedEvent, BuildCreativeModeTabContentsEvent, Hooks, HostSide, LevelHost,
     LevelTickPostEvent, RegisterCommandsEvent, Registrar, RegistrationContext,
-    ServerAboutToStartEvent, ServerHost, ServerStoppedEvent,
+    ServerAboutToStartEvent, ServerHost, ServerStoppedEvent, ServerTickEvent, ServerTickPhase,
 };
 
 /// The mod.
@@ -35,6 +36,24 @@ impl Hooks for Circuits {
     fn level_tick_post(&self, host: HostSide, event: &mut LevelTickPostEvent) {
         if let HostSide::Server(host) = host {
             place::level_tick(host, event.level);
+            if event.level.in_place(host) {
+                world::tick(&mut world::Server(host), event.level.dimension_id());
+            }
+        }
+    }
+
+    fn server_tick(&self, host: &mut dyn ServerHost, event: &mut ServerTickEvent<'_>) {
+        match event.phase {
+            ServerTickPhase::ServerTickStart { world_running } => {
+                let overworld = host.level(state::OVERWORLD).filter(|_| world_running);
+                let now = overworld.and_then(|level| level.game_time(host));
+                state::with(|state| {
+                    state.now = now.map(|now| now as u64);
+                    state.ran.clear();
+                });
+            }
+            ServerTickPhase::ServerTickEnd { .. } => world::tick_idle(&mut world::Server(host)),
+            _ => {}
         }
     }
 
