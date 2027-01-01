@@ -249,7 +249,7 @@ pub fn compare(host: &mut dyn ServerHost, level: LevelRef, pos: Pos) -> u32 {
 }
 
 /// Returns how many parts differed, and the blocks that give no signal any more.
-fn agree(
+pub fn agree(
     state: &mut State,
     dim: u16,
     pos: Pos,

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["game", "crates/create-builtin", "crates/slim-title-builtin", "crates/climate-builtin", "crates/circuits-builtin"]
+members = ["game", "crates/create-builtin", "crates/slim-title-builtin", "crates/climate-builtin", "crates/circuits-builtin", "crates/circuit-scenes-builtin"]
 # Their own workspaces (core/Cargo.toml) or none: never members of this one.
 exclude = ["core", "mods", "distribution"]
 

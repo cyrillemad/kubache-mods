@@ -77,6 +77,7 @@ fn main() {
     });
     create::set_withered(links::withered);
     create::add_dials(links::climate_dials());
+    create::add_scenes(circuit_scenes::all());
     climate::links::install(links::climate_links());
     let builtins = [
         sunrise_game::BuiltInMod { manifest_toml: staged_manifest("create"), hooks: create::hooks },

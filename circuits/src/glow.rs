@@ -14,6 +14,8 @@ use mod_api::{
     StorageBufferRef, VertexAttributeFormat, VertexFormat, VertexStepMode, WorldDepth,
 };
 
+use circuit_rules::geometry::Side;
+
 use crate::look::{self, Client, Section};
 use crate::shape::vector;
 
@@ -216,6 +218,22 @@ impl Gpu {
     }
 }
 
+/// How light the glow is on this side of a part.
+pub fn shade(side: Side) -> f32 {
+    let out = vector(side);
+    1.0 - 0.2 * out[0].abs() - 0.1 * out[2].abs() + 0.15 * out[1].min(0.0)
+}
+
+/// The colour of a signal where the shader cannot draw it: that of `glow.fsh` without its grain.
+pub fn colour(signal: u8, shade: f32) -> u32 {
+    let glow = (f32::from(signal) / 255.0).sqrt();
+    let channels = [(0.42, 1.0), (0.06, 0.22), (0.03, 0.10)];
+    channels.into_iter().fold(0, |rgb, (faint, full)| {
+        let channel = (faint + (full - faint) * glow) * shade * 255.0;
+        rgb << 8 | channel as u32
+    })
+}
+
 fn build(
     host: &dyn ClientHost,
     client: &mut Client,
@@ -244,7 +262,7 @@ fn build(
         let lamp = lamp.map_or(0, |lamp| u32::from(lamp) + 1);
         let sources = [sources[0], sources[1] | lamp << 8];
         let out = vector(quad.side);
-        let shade = 1.0 - 0.2 * out[0].abs() - 0.1 * out[2].abs() + 0.15 * out[1].min(0.0);
+        let shade = shade(quad.side);
         for corner in quad.corners {
             for i in 0..3 {
                 let at = (pos[i] - section[i] * 16) as f32 + (corner[i] + out[i] * LIFT) / 16.0;
@@ -283,4 +301,20 @@ fn build(
         pairs: buffer,
         pair_bytes: bytes.len() as u64,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_glow_has_the_colours_of_the_shader() {
+        let channels = |rgb: u32| [16, 8, 0].map(|bits| (rgb >> bits & 0xFF) as i32);
+        for (signal, expected) in [(0, 0x6B_0F08), (255, 0xFF_381A)] {
+            let (got, expected) = (channels(colour(signal, 1.0)), channels(expected));
+            let off = got.iter().zip(expected).map(|(a, b)| (a - b).abs()).max();
+            assert!(off <= Some(1), "{signal}: {got:?} is not {expected:?}");
+        }
+        assert!(colour(255, shade(Side::East)) < colour(255, shade(Side::Up)));
+    }
 }
