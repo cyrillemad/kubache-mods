@@ -181,6 +181,7 @@ fn from_nbt(state: &mut State, data: &Compound) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use circuit_rules::gate::{Gate, Kind};
     use circuit_rules::geometry::{Place, Pos, Side, Slot};
     use circuit_rules::graph::{Part, Surroundings};
     use circuit_rules::net::Port;
@@ -280,5 +281,40 @@ mod tests {
         };
         state.graph(0).set_input(port, 100);
         assert!(!is_written(&records(&mut state)));
+    }
+
+    #[test]
+    fn a_gate_goes_on_after_a_restart() {
+        let mut state = State::default();
+        let dim = state.dimensions.number("a:one");
+        // Its back is edge 2, and it waits for 64 ticks.
+        let gate = Gate {
+            kind: Kind::Repeater,
+            turn: 0,
+            mode: 6,
+        };
+        assert_eq!(gate.delay(), 64);
+        let here = at(dim, 0);
+        state
+            .graph(dim)
+            .set_part(here, Some(Part::Gate(gate)), &Open);
+        let back = Port {
+            at: here,
+            edge: Some(2),
+        };
+        state.graph(dim).set_input(back, 255);
+        for now in 0..=30 {
+            state.graph(dim).run(now);
+        }
+        let saved = to_nbt(&mut state);
+        let mut state = State::default();
+        assert_eq!(from_nbt(&mut state, &saved), [""; 0]);
+        let graph = state.graph(0);
+        assert_eq!(graph.part(here), Some(&Part::Gate(gate)));
+        for now in 31..=64 {
+            assert!(!graph.is_lit(here), "{now}");
+            graph.run(now);
+        }
+        assert!(graph.is_lit(here));
     }
 }
