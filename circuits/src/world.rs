@@ -403,7 +403,11 @@ impl Level<'_> {
 
 impl Around for Level<'_> {
     fn block(&self, pos: Pos) -> Option<Beside> {
-        self.level.block_state(self.host, pos).map(|s| self.look(s))
+        if let Some(state) = self.level.block_state(self.host, pos) {
+            return Some(self.look(state));
+        }
+        let is_inside = self.level.in_world_bounds(self.host, pos);
+        state::or_beyond(None, is_inside, Beside::Nothing)
     }
 
     fn signal(&self, pos: Pos, side: Side) -> u8 {
@@ -820,6 +824,58 @@ mod tests {
         // The world stands still.
         tick_idle(&mut world);
         tick(&mut world, "busy");
+        assert_eq!(world.0.len(), 1);
+        state::close();
+    }
+
+    /// A level whose lowest block is at y = -1.
+    struct Low(Fake);
+    impl Around for Low {
+        fn block(&self, pos: Pos) -> Option<Beside> {
+            let is_inside = pos[1] >= -1;
+            let found = is_inside.then(|| self.0.block(pos)).flatten();
+            state::or_beyond(found, Some(is_inside), Beside::Nothing)
+        }
+
+        fn signal(&self, pos: Pos, side: Side) -> u8 {
+            self.0.signal(pos, side)
+        }
+
+        fn direct_signal(&self, pos: Pos, side: Side) -> u8 {
+            self.0.direct_signal(pos, side)
+        }
+    }
+
+    #[test]
+    fn a_wire_on_the_lowest_layer_hears_a_lever() {
+        let blocks = fake(&[(UNDER, Block::Stone), (EAST, Block::Lever(15, Side::Down))]);
+        assert_eq!(
+            read_input(&Low(blocks), WIRE, FLOOR, Wire::RedAlloy, ALL),
+            Some(255)
+        );
+    }
+
+    #[test]
+    fn a_lamp_that_loads_beside_a_loaded_wire_is_told() {
+        state::open();
+        let at = Place {
+            dim: 0,
+            pos: [15, 0, 0],
+            slot: Slot::Face(FLOOR),
+        };
+        state::with(|state| {
+            state.dimensions.number("busy");
+            state
+                .graph(0)
+                .set_part(at, Some(Part::Wire(Wire::RedAlloy)), &Open);
+            state.graph(0).watch(at, true);
+            state.graph(0).run(1);
+            // The chunk with the lamp comes.
+            crate::place::arrive(state, 0, [1, 0], &[]);
+            assert!(state.heard.contains(&(0, at.pos)));
+        });
+        let mut world = Deaf(Vec::new());
+        greet(&mut world, "busy");
         assert_eq!(world.0.len(), 1);
         state::close();
     }

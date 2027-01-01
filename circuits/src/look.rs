@@ -94,7 +94,13 @@ impl Client {
                 ..Client::default()
             },
         );
-        self.dull = old.wires.keys().copied().chain(old.dull).collect();
+        self.dull = old
+            .wires
+            .keys()
+            .copied()
+            .chain(old.dull)
+            .chain(old.dirty)
+            .collect();
         self.dirty = self.dull.clone();
     }
 
@@ -148,17 +154,27 @@ impl Client {
         for source in &strengths.sources {
             let place = self.place(source.id) as usize;
             self.strengths[place] = source.value.into();
-            let (first, last) = self.moved.unwrap_or((place, place));
-            self.moved = Some((first.min(place), last.max(place)));
+            self.mark(place);
         }
+    }
+
+    /// The graphics card does not have the strength at `place` yet.
+    fn mark(&mut self, place: usize) {
+        let (first, last) = self.moved.unwrap_or((place, place));
+        self.moved = Some((first.min(place), last.max(place)));
     }
 
     /// Where the strength of this source is.
     fn place(&mut self, source: u32) -> u32 {
-        *self.places.entry(source).or_insert_with(|| {
-            self.strengths.push(0);
-            self.strengths.len() as u32 - 1
-        })
+        if let Some(place) = self.places.get(&source) {
+            return *place;
+        }
+        // The buffer may still have a number of the dimension before.
+        let place = self.strengths.len();
+        self.strengths.push(0);
+        self.mark(place);
+        self.places.insert(source, place as u32);
+        place as u32
     }
 
     /// The sources of a wire as the shader reads them.
@@ -413,5 +429,23 @@ mod tests {
             assert!(root.join(format!("{path}.png")).exists(), "{path}");
             assert!(root.join(format!("item/{name}.png")).exists(), "{name}");
         }
+    }
+
+    #[test]
+    fn a_source_without_a_strength_is_dark_on_the_graphics_card_too() {
+        let mut client = Client::default();
+        client.pairs(&look(3, 5));
+        assert_eq!(client.moved, Some((0, 0)));
+    }
+
+    #[test]
+    fn a_chunk_emptied_just_before_another_dimension_is_drawn_again() {
+        let mut client = Client::default();
+        client.hear_looks(looks("a:one", true, vec![look(3, 5)]));
+        client.dirty.clear();
+        // The player leaves: the chunk goes, and the next dimension comes in the same frame.
+        client.hear_looks(looks("a:one", true, Vec::new()));
+        client.enter("a:two".to_owned());
+        assert!(client.dirty.contains(&HERE) && client.dull.contains(&HERE));
     }
 }

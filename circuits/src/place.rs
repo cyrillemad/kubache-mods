@@ -280,7 +280,7 @@ pub fn chunk_loaded(host: &dyn ServerHost, dimension: &str, chunk: [i32; 2]) {
     });
 }
 
-fn arrive(state: &mut State, dim: u16, chunk: [i32; 2], blocks: &[Pos]) {
+pub fn arrive(state: &mut State, dim: u16, chunk: [i32; 2], blocks: &[Pos]) {
     let known = state.graph(dim).places_in(chunk).map(|at| at.pos);
     let here: BTreeSet<Pos> = known.chain(blocks.iter().copied()).collect();
     let [x, z] = chunk.map(|c| c * 16);
@@ -296,8 +296,9 @@ fn arrive(state: &mut State, dim: u16, chunk: [i32; 2], blocks: &[Pos]) {
         state.disturbed.insert((dim, *pos));
         state.heard.insert((dim, *pos));
     }
-    let here = here.into_iter().map(|pos| (dim, pos));
-    state.arrived.extend(here);
+    // Those beside it have something new to tell too: a lamp here may not know their signal.
+    let told = here.into_iter().chain(beside).map(|pos| (dim, pos));
+    state.arrived.extend(told);
 }
 
 pub fn slots() -> impl Iterator<Item = Slot> {
@@ -531,7 +532,9 @@ impl BlockEntityPart for WiringEntity {
     /// A command may change what is in a block that stays the same, which `block_changed` does
     /// not hear of. Our own writes are not told here.
     fn block_entity_load_additional(&self, event: &mut BlockEntityLoadAdditionalEvent<'_>) {
-        let place = event.subject.with_view(|view| (view.level(), view.position()));
+        let place = event
+            .subject
+            .with_view(|view| (view.level(), view.position()));
         if let Some((level, pos)) = place {
             state::disturb(level.dimension_id(), pos);
         }
@@ -699,8 +702,8 @@ mod tests {
         (state.disturbed, state.heard) = Default::default();
         // The saved wires are in the chunk before this one; a block has one the graph lacks.
         arrive(&mut state, 0, [-1, 0], &[[-4, 0, 3]]);
-        assert_eq!(state.arrived, BTreeSet::from([(0, [-4, 0, 3])]));
         let near = BTreeSet::from([(0, [-4, 0, 3]), (0, [0; 3]), (0, [1, 0, 0])]);
+        assert_eq!(state.arrived, near);
         assert_eq!(state.heard, near);
         assert_eq!(state.disturbed, near);
         arrive(&mut state, 0, [0, 0], &[]);

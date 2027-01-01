@@ -119,9 +119,11 @@ pub struct Told {
 /// A player, and what their client knows.
 #[derive(Default)]
 struct Viewer {
-    chunks: HashSet<(String, [i32; 2])>,
+    /// The one they are in: the numbers of the sources are its own.
+    dimension: String,
+    chunks: HashSet<[i32; 2]>,
     /// Chunks that they see since the last tick.
-    fresh: BTreeSet<(String, [i32; 2])>,
+    fresh: BTreeSet<[i32; 2]>,
     sources: HashSet<u32>,
 }
 
@@ -139,21 +141,24 @@ pub fn chunk_sent(player: u128, dimension: &str, chunk: [i32; 2]) {
     VIEWERS.with_borrow_mut(|viewers| {
         let viewer = viewers.entry(player).or_default();
         // A new dimension: the client has forgotten the last one.
-        if viewer.chunks.iter().any(|(known, _)| known != dimension) {
-            *viewer = Viewer::default();
+        if viewer.dimension != dimension {
+            *viewer = Viewer {
+                dimension: dimension.to_owned(),
+                ..Viewer::default()
+            };
         }
-        viewer.chunks.insert((dimension.to_owned(), chunk));
-        viewer.fresh.insert((dimension.to_owned(), chunk));
+        viewer.chunks.insert(chunk);
+        viewer.fresh.insert(chunk);
     });
 }
 
 /// A client throws a chunk away by itself when it loads another dimension.
 pub fn chunk_unwatched(host: &mut dyn ServerHost, player: u128, dimension: &str, chunk: [i32; 2]) {
     VIEWERS.with_borrow_mut(|viewers| {
-        if let Some(viewer) = viewers.get_mut(&player) {
-            let key = (dimension.to_owned(), chunk);
-            viewer.chunks.remove(&key);
-            viewer.fresh.remove(&key);
+        let viewer = viewers.get_mut(&player);
+        if let Some(viewer) = viewer.filter(|viewer| viewer.dimension == dimension) {
+            viewer.chunks.remove(&chunk);
+            viewer.fresh.remove(&chunk);
         }
     });
     let has_wires = state::with(|state| {
@@ -259,9 +264,8 @@ fn news(state: &mut State, viewers: &mut HashMap<u128, Viewer>) -> Vec<(u128, Me
         };
         let seen: HashSet<[i32; 2]> = viewers
             .values()
-            .flat_map(|viewer| &viewer.chunks)
-            .filter(|(of, _)| *of == dimension)
-            .map(|(_, chunk)| *chunk)
+            .filter(|viewer| viewer.dimension == dimension)
+            .flat_map(|viewer| viewer.chunks.iter().copied())
             .collect();
         let mut places = state.graph(dim).take_redrawn();
         let asked = std::mem::take(&mut state.looks);
@@ -298,35 +302,35 @@ fn news(state: &mut State, viewers: &mut HashMap<u128, Viewer>) -> Vec<(u128, Me
                 changed.entry(chunk).or_default().push(look);
             }
         }
-        for (player, viewer) in viewers.iter_mut() {
-            let fresh: Vec<_> = viewer
-                .fresh
-                .iter()
-                .filter(|(of, _)| *of == dimension)
-                .cloned()
-                .collect();
+        let here = viewers.iter_mut();
+        for (player, viewer) in here.filter(|(_, viewer)| viewer.dimension == dimension) {
             let mut looks: Vec<(bool, [i32; 2], Vec<Look>)> = Vec::new();
-            for key in fresh {
-                viewer.fresh.remove(&key);
-                let places: Vec<_> = state.graph(dim).places_in(key.1).collect();
+            for chunk in std::mem::take(&mut viewer.fresh) {
+                let places: Vec<_> = state.graph(dim).places_in(chunk).collect();
                 let whole: Vec<_> = places
                     .into_iter()
                     .filter_map(|at| look_at(state, at))
                     .collect();
                 if !whole.is_empty() {
-                    looks.push((true, key.1, whole));
+                    looks.push((true, chunk, whole));
                 }
             }
             for (chunk, changed) in &changed {
-                let is_seen = viewer.chunks.contains(&(dimension.clone(), *chunk));
+                let is_seen = viewer.chunks.contains(chunk);
                 if is_seen && !looks.iter().any(|(_, fresh, _)| fresh == chunk) {
                     looks.push((false, *chunk, changed.clone()));
                 }
             }
-            // The strengths of the sources that this client hears of for the first time.
-            let named = looks.iter().flat_map(|(_, _, looks)| looks);
-            let named = named.flat_map(|look| look.sources.iter().map(|source| source.id));
-            let new: BTreeSet<u32> = named.filter(|id| viewer.sources.insert(*id)).collect();
+            // The strengths that this client does not know: of a source it hears of for the first
+            // time, and of any in a chunk that it did not see, whose number may be another's now.
+            let mut new = BTreeSet::new();
+            for (is_whole, _, looks) in &looks {
+                for source in looks.iter().flat_map(|look| &look.sources) {
+                    if viewer.sources.insert(source.id) || *is_whole {
+                        new.insert(source.id);
+                    }
+                }
+            }
             let ready: HashMap<u32, u8> = match new.last() {
                 Some(id) if id & READY != 0 => state.told.ready.values().copied().collect(),
                 _ => HashMap::new(),
@@ -413,9 +417,10 @@ mod tests {
 
     /// Sees `chunks` chunks along x from 0.
     fn viewer(chunks: i32) -> HashMap<u128, Viewer> {
-        let chunks: Vec<_> = (0..chunks).map(|x| ("a:one".to_owned(), [x, 0])).collect();
+        let chunks: Vec<_> = (0..chunks).map(|x| [x, 0]).collect();
         let viewer = Viewer {
-            chunks: chunks.iter().cloned().collect(),
+            dimension: "a:one".to_owned(),
+            chunks: chunks.iter().copied().collect(),
             fresh: chunks.into_iter().collect(),
             sources: HashSet::new(),
         };
@@ -571,8 +576,8 @@ mod tests {
         // Sees the chunk beside the wires.
         let mut viewers = viewer(2);
         let viewer = viewers.get_mut(&PLAYER).unwrap();
-        viewer.chunks.retain(|(_, chunk)| chunk[0] == 1);
-        viewer.fresh.retain(|(_, chunk)| chunk[0] == 1);
+        viewer.chunks.retain(|chunk| chunk[0] == 1);
+        viewer.fresh.retain(|chunk| chunk[0] == 1);
         input(&mut state, at(0, 0), 255);
         state.graph(0).run(1);
         assert_eq!(news(&mut state, &mut viewers), []);
@@ -581,10 +586,92 @@ mod tests {
         assert_eq!(news(&mut state, &mut viewers), []);
         // They come near.
         let viewer = viewers.get_mut(&PLAYER).unwrap();
-        viewer.chunks.insert(("a:one".to_owned(), [0, 0]));
-        viewer.fresh.insert(("a:one".to_owned(), [0, 0]));
+        viewer.chunks.insert([0, 0]);
+        viewer.fresh.insert([0, 0]);
         let mut client = Client::default();
         client.hear(&news(&mut state, &mut viewers));
         assert_eq!(client.signal(at(2, 0)), 98);
+    }
+
+    #[test]
+    fn another_dimension_is_not_told_of() {
+        let mut state = line(3);
+        input(&mut state, at(0, 0), 255);
+        state.graph(0).run(1);
+        let mut viewers = viewer(1);
+        news(&mut state, &mut viewers);
+        let dim = state.dimensions.number("a:two");
+        let there = Place { dim, ..at(0, 0) };
+        state
+            .graph(dim)
+            .set_part(there, Some(Part::Wire(Kind::RedAlloy)), &Open);
+        state.graph(dim).set_input(
+            Port {
+                at: there,
+                edge: None,
+            },
+            200,
+        );
+        state.graph(dim).run(2);
+        let news = news(&mut state, &mut viewers);
+        assert_eq!(news, [], "told a player who is not there");
+    }
+
+    #[test]
+    fn a_new_dimension_brings_its_strengths() {
+        let mut state = line(3);
+        input(&mut state, at(0, 0), 255);
+        state.graph(0).run(1);
+        let dim = state.dimensions.number("a:two");
+        let there = Place { dim, ..at(0, 0) };
+        state
+            .graph(dim)
+            .set_part(there, Some(Part::Wire(Kind::RedAlloy)), &Open);
+        state.graph(dim).set_input(
+            Port {
+                at: there,
+                edge: None,
+            },
+            200,
+        );
+        state.graph(dim).run(1);
+        chunk_sent(PLAYER, "a:one", [0, 0]);
+        VIEWERS.with_borrow_mut(|v| news(&mut state, v));
+        // As chunk_unwatched does, then the first chunk of the next level.
+        VIEWERS.with_borrow_mut(|v| {
+            let v = v.get_mut(&PLAYER).unwrap();
+            let key = [0, 0];
+            v.chunks.remove(&key);
+            v.fresh.remove(&key);
+        });
+        chunk_sent(PLAYER, "a:two", [0, 0]);
+        let news = VIEWERS.with_borrow_mut(|v| news(&mut state, v));
+        assert!(
+            news.iter().any(|(_, m)| matches!(m, Message::Strengths(_))),
+            "{news:?}"
+        );
+    }
+
+    #[test]
+    fn a_wire_that_changed_out_of_sight_is_right_on_return() {
+        let mut state = line(20);
+        for x in 0..20 {
+            input(&mut state, at(x, 0), 100);
+        }
+        state.graph(0).run(1);
+        let mut client = Client::default();
+        let mut viewers = viewer(2);
+        client.hear(&news(&mut state, &mut viewers));
+        let chunks = std::mem::take(&mut viewers.get_mut(&PLAYER).unwrap().chunks);
+        for x in 0..20 {
+            input(&mut state, at(x, 0), 0);
+        }
+        state.graph(0).run(2);
+        client.hear(&news(&mut state, &mut viewers));
+        let v = viewers.get_mut(&PLAYER).unwrap();
+        v.fresh = chunks.iter().cloned().collect();
+        v.chunks = chunks;
+        client.hear(&news(&mut state, &mut viewers));
+        assert_eq!(client.signal(at(5, 0)), state.graph(0).signal(at(5, 0)));
     }
 }

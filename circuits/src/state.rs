@@ -113,9 +113,19 @@ pub struct Around<'a> {
     pub level: LevelRef,
 }
 
+/// What was `found` in a block. The engine finds nothing both in a chunk that is not loaded, which
+/// may hold anything, and above or below the world, where there is `nothing` for good.
+pub fn or_beyond<T>(found: Option<T>, is_inside: Option<bool>, nothing: T) -> Option<T> {
+    found.or_else(|| (is_inside == Some(false)).then_some(nothing))
+}
+
 impl Surroundings for Around<'_> {
     fn is_open(&self, _: u16, pos: Pos) -> Option<bool> {
-        let state = self.level.block_state(self.host, pos)?;
+        let state = self.level.block_state(self.host, pos);
+        let Some(state) = state else {
+            let is_inside = self.level.in_world_bounds(self.host, pos);
+            return or_beyond(None, is_inside, true);
+        };
         if place::is_wiring(state) {
             return Some(true);
         }
