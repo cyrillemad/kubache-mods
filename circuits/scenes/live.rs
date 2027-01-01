@@ -253,7 +253,7 @@ fn turn(world: &mut World) {
 }
 
 /// The blocks of a scene begin at 0.
-fn positions(world: &World) -> impl Iterator<Item = Pos> + use<> {
+pub fn positions(world: &World) -> impl Iterator<Item = Pos> + use<> {
     let [x, y, z] = world.size();
     (0..y).flat_map(move |y| (0..z).flat_map(move |z| (0..x).map(move |x| [x, y, z])))
 }

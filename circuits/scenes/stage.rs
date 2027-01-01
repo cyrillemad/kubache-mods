@@ -54,10 +54,10 @@ pub fn dust() -> State {
     dust.with("north", "none").with("south", "none")
 }
 
-/// A tube that shows its level to the south.
+/// A tube that shows its level to the north, where a scene is seen from.
 pub fn nixie() -> State {
     State::of("create:nixie_tube")
-        .facing(Face::South)
+        .facing(Face::North)
         .with("face", "floor")
 }
 
