@@ -52,16 +52,30 @@ fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
 }
 
 /// Draws on a face of a block. `l` leads to edge `r`, `c` across it, `h` away from the face.
-struct Pen {
+pub struct Pen {
     along: [f32; 3],
     across: [f32; 3],
     up: [f32; 3],
     base: [f32; 3],
     beyond: Option<Side>,
-    quads: Vec<Quad>,
+    pub quads: Vec<Quad>,
 }
 
 impl Pen {
+    /// Draws on `face`, with `l` to edge `r`.
+    pub fn new(face: Side, r: u8) -> Pen {
+        let mut pen = Pen {
+            along: [0.0; 3],
+            across: [0.0; 3],
+            up: [0.0; 3],
+            base: [0.0; 3],
+            beyond: None,
+            quads: Vec::new(),
+        };
+        pen.turn(face, r);
+        pen
+    }
+
     fn turn(&mut self, face: Side, r: u8) {
         self.along = vector(edge(face, r));
         self.up = vector(face.opposite());
@@ -71,7 +85,7 @@ impl Pen {
 
     /// A rectangle with these corners (`[l, c, h]`) that looks to `out`, a direction in the same
     /// terms, with these pixels at its corners.
-    fn quad(&mut self, corners: [[f32; 3]; 4], out: [f32; 3], pixels: [[f32; 2]; 4]) {
+    pub fn quad(&mut self, corners: [[f32; 3]; 4], out: [f32; 3], pixels: [[f32; 2]; 4]) {
         let turned = |[l, c, h]: [f32; 3]| -> [f32; 3] {
             std::array::from_fn(|i| self.along[i] * l + self.across[i] * c + self.up[i] * h)
         };
@@ -137,14 +151,7 @@ pub fn quads(form: &Form, is_glow: bool) -> Vec<Quad> {
     let is_bare = wire == Wire::RedAlloy;
     let has_sides = !is_glow || is_bare;
     let lid = if is_glow { core } else { half };
-    let mut pen = Pen {
-        along: [0.0; 3],
-        across: [0.0; 3],
-        up: [0.0; 3],
-        base: [0.0; 3],
-        beyond: None,
-        quads: Vec::new(),
-    };
+    let mut pen = Pen::new(face, 0);
     let is_alone = form.arms == 0;
     let half = if is_alone { knob } else { half };
     let lid = match (is_alone, is_glow && !is_bare) {
@@ -152,7 +159,6 @@ pub fn quads(form: &Form, is_glow: bool) -> Vec<Quad> {
         _ => lid,
     };
     // The middle. Its pixels are in the middle of the knob's.
-    pen.turn(face, 0);
     let corners = [
         [-lid, -lid, h],
         [-lid, lid, h],

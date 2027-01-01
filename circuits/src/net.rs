@@ -1,25 +1,28 @@
 //! What the server tells its clients of the wires: where they are, which sources each of them
 //! hears and how far off, and, whenever it changes, how strong a source is. The brightness of a
-//! wire is worked out on the graphics card of each client.
+//! wire is worked out on the graphics card of each client. A gate is its own source, and the
+//! strength of that is its `plate::lamps`.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::OnceLock;
 
+use circuit_rules::gate::Gate;
 use circuit_rules::geometry::{Place, Pos, Slot};
 use circuit_rules::graph::Part;
 use circuit_rules::net::SourceId;
 use mod_api::{PayloadId, Registrar, ServerHost, ToClient, Wire};
 
 use crate::look;
-use crate::parts::number;
+use crate::parts::{PARTS, number, part};
 use crate::place::{reach, slots};
+use crate::plate;
 use crate::state::{self, State};
 
-const VERSION: &str = "1";
+const VERSION: &str = "2";
 /// One packet has no more wires than this; the game refuses packets over a megabyte.
 const MOST: usize = 4000;
-/// Marks the number of a wire with too many sources to name: it is its own source.
+/// Marks the number of a gate, or of a wire with too many sources to name: it is its own source.
 const READY: u32 = 1 << 31;
 /// The `wire` of a place that is empty now.
 pub const GONE: u8 = u8::MAX;
@@ -31,7 +34,7 @@ pub struct Source {
     pub value: u8,
 }
 
-/// A wire as a client draws it.
+/// A wire or a gate as a client draws it.
 #[derive(Clone, Debug, PartialEq, Eq, Wire)]
 pub struct Look {
     pub y: i32,
@@ -39,7 +42,8 @@ pub struct Look {
     pub place: u16,
     /// By the number of `parts::part`, or `GONE`.
     pub wire: u8,
-    /// The edges it reaches to, and in the upper half those where it goes round a corner.
+    /// Of a wire, the edges it reaches to, and in the upper half those where it goes round a
+    /// corner. Of a gate `turn | mode << 2`.
     pub arms: u8,
     pub sources: Vec<Source>,
 }
@@ -68,7 +72,21 @@ impl Look {
     }
 }
 
-/// Wires of one chunk. `is_whole`: it has no others.
+/// The part that a look shows, and the edges where it goes round a corner. `None`: it is gone, or
+/// this client does not know it: a later server may have more.
+pub fn part_of(look: &Look) -> Option<(Part, u8)> {
+    let number = usize::from(look.wire);
+    match (number < PARTS).then(|| part(number))? {
+        wire @ Part::Wire(_) => Some((wire, look.arms >> 4)),
+        Part::Gate(gate) => {
+            let (turn, mode) = (look.arms & 3, look.arms >> 2);
+            let gate = Gate { turn, mode, ..gate };
+            (mode < gate.modes()).then_some((Part::Gate(gate), 0))
+        }
+    }
+}
+
+/// Parts of one chunk. `is_whole`: it has no others.
 #[derive(Clone, Debug, PartialEq, Eq, Wire)]
 pub struct Looks {
     pub dimension: String,
@@ -111,7 +129,7 @@ pub fn register(registrar: &mut dyn Registrar) {
 pub struct Told {
     /// Only of chunks that somebody sees.
     looks: HashMap<Place, Look>,
-    /// The wires that are their own source: its number and its strength.
+    /// The parts that are their own source: its number and its strength.
     ready: HashMap<Place, (u32, u8)>,
     free: Vec<u32>,
 }
@@ -211,13 +229,30 @@ fn send(host: &mut dyn ServerHost, news: impl IntoIterator<Item = (u128, Message
     }
 }
 
-/// How the wire at `at` is drawn, and the strength of its source if it is its own.
+/// The strength of the part at `at` as its own source.
+fn own_strength(state: &mut State, at: Place) -> u8 {
+    let graph = state.graph(at.dim);
+    match graph.part(at) {
+        Some(Part::Gate(gate)) => plate::lamps(*gate, graph.inputs_on(at), graph.is_lit(at)),
+        _ => graph.signal(at),
+    }
+}
+
+/// How the part at `at` is drawn. Gives it a number if it is its own source.
 fn look_at(state: &mut State, at: Place) -> Option<Look> {
-    let Some(part @ Part::Wire(_)) = state.graph(at.dim).part(at).copied() else {
-        return None;
+    let part = *state.graph(at.dim).part(at)?;
+    let arms = match part {
+        Part::Gate(gate) => gate.turn | gate.mode << 2,
+        Part::Wire(_) => {
+            let (arms, round) = reach(state, at);
+            arms | round << 4
+        }
     };
-    let (arms, round) = reach(state, at);
-    let pairs = state.graph(at.dim).pairs(at).map(|pairs| {
+    let pairs = match part {
+        Part::Gate(_) => None,
+        Part::Wire(_) => state.graph(at.dim).pairs(at),
+    };
+    let pairs = pairs.map(|pairs| {
         let pairs = pairs.iter();
         let pairs = pairs.map(|(SourceId(id), value)| Source {
             id: *id,
@@ -231,19 +266,19 @@ fn look_at(state: &mut State, at: Place) -> Option<Look> {
             pairs
         }
         None => {
-            let signal = state.graph(at.dim).signal(at);
+            let strength = own_strength(state, at);
             let told = &mut state.told;
             let next = told.ready.len() as u32;
             let (id, _) = told.ready.entry(at).or_insert_with(|| {
                 let id = told.free.pop().unwrap_or(READY | next);
-                (id, signal)
+                (id, strength)
             });
             vec![Source { id: *id, value: 0 }]
         }
     };
     Some(Look {
         wire: number(part) as u8,
-        arms: arms | round << 4,
+        arms,
         sources,
         ..Look::gone(at)
     })
@@ -268,6 +303,7 @@ fn news(state: &mut State, viewers: &mut HashMap<u128, Viewer>) -> Vec<(u128, Me
             .flat_map(|viewer| viewer.chunks.iter().copied())
             .collect();
         let mut places = state.graph(dim).take_redrawn();
+        places.extend(state.graph(dim).take_moved_gates());
         let asked = std::mem::take(&mut state.looks);
         let (mine, others) = asked.into_iter().partition(|at| at.dim == dim);
         state.looks = others;
@@ -285,10 +321,10 @@ fn news(state: &mut State, viewers: &mut HashMap<u128, Viewer>) -> Vec<(u128, Me
                 continue;
             }
             let look = look_at(state, at);
-            let signal = state.graph(dim).signal(at);
+            let strength = own_strength(state, at);
             if let Some((id, known)) = state.told.ready.get_mut(&at) {
-                *known = signal;
-                strengths.insert(*id, signal);
+                *known = strength;
+                strengths.insert(*id, strength);
             }
             let known = match &look {
                 Some(look) => state.told.looks.insert(at, look.clone()),
@@ -372,6 +408,7 @@ fn news(state: &mut State, viewers: &mut HashMap<u128, Viewer>) -> Vec<(u128, Me
 
 #[cfg(test)]
 mod tests {
+    use circuit_rules::gate::Gate;
     use circuit_rules::geometry::Side;
     use circuit_rules::graph::Surroundings;
     use circuit_rules::net::Port;
@@ -673,5 +710,76 @@ mod tests {
         v.chunks = chunks;
         client.hear(&news(&mut state, &mut viewers));
         assert_eq!(client.signal(at(5, 0)), state.graph(0).signal(at(5, 0)));
+    }
+
+    #[test]
+    fn a_flip_of_a_gate_sends_one_strength() {
+        let mut state = line(0);
+        let gate = Gate {
+            kind: circuit_rules::gate::Kind::Buffer,
+            turn: 1,
+            mode: 0,
+        };
+        let here = at(3, 0);
+        state.graph(0).set_part(here, Some(Part::Gate(gate)), &Open);
+        state.looks.insert(here);
+        let mut viewers = viewer(1);
+        let mut client = Client::default();
+        client.hear(&news(&mut state, &mut viewers));
+        let look = client.looks[&(here.pos, here.slot)].clone();
+        assert_eq!(part_of(&look), Some((Part::Gate(gate), 0)));
+        // Its back is the edge 3 of the face.
+        let back = Port {
+            at: here,
+            edge: Some(3),
+        };
+        for strength in [255, 0] {
+            state.graph(0).set_input(back, strength);
+            let start = u64::from(strength == 0) * 10;
+            for now in [start, start + 2] {
+                state.graph(0).run(now);
+                let news = news(&mut state, &mut viewers);
+                let [(PLAYER, Message::Strengths(told))] = &news[..] else {
+                    panic!("{now}: {news:?}");
+                };
+                assert_eq!(told.sources.len(), 1);
+                let Some(Part::Gate(gate)) = state.graph(0).part(here).copied() else {
+                    unreachable!()
+                };
+                let (given, is_lit) = (state.graph(0).inputs_on(here), state.graph(0).is_lit(here));
+                assert_eq!(
+                    told.sources[0].value,
+                    crate::plate::lamps(gate, given, is_lit)
+                );
+                assert_eq!(given != 0, strength != 0);
+            }
+            assert_eq!(state.graph(0).is_lit(here), strength != 0);
+        }
+        // One that changes out of sight is right when it is seen again.
+        let chunks = std::mem::take(&mut viewers.get_mut(&PLAYER).unwrap().chunks);
+        state.graph(0).set_input(back, 255);
+        for now in [20, 22] {
+            state.graph(0).run(now);
+            assert_eq!(news(&mut state, &mut viewers), []);
+        }
+        let viewer = viewers.get_mut(&PLAYER).unwrap();
+        viewer.fresh = chunks.iter().copied().collect();
+        viewer.chunks = chunks;
+        client.hear(&news(&mut state, &mut viewers));
+        assert_eq!(client.signal(here) & 1 << 4, 1 << 4);
+    }
+
+    #[test]
+    fn a_gate_that_this_client_does_not_know_is_not_drawn() {
+        let look = |wire, arms| Look {
+            wire,
+            arms,
+            ..Look::gone(at(0, 0))
+        };
+        assert_eq!(part_of(&look(GONE, 0)), None);
+        assert_eq!(part_of(&look(crate::parts::PARTS as u8, 0)), None);
+        let or = number(crate::parts::part(crate::parts::WIRES)) as u8;
+        assert!(part_of(&look(or, 3 | 6 << 2)).is_some());
+        assert_eq!(part_of(&look(or, 7 << 2)), None);
     }
 }
