@@ -19,6 +19,10 @@ Use the versions below even if Modrinth lists a newer release. Kubache reads the
 
 The native Create code tracks 6.0.11. Its assets come from **6.0.10**. The [package manifest](overlay/game/create-builtin.toml) lists the required SHA-512 hashes.
 
+## Our own pixels
+
+The wire textures of `circuits` are not from Project: Red. [`circuits/art/wires.py`](circuits/art/wires.py) draws them pixel by pixel, items and blocks, and can draw them again.
+
 ## Setup
 
 Use the composed `community/` directory for a source build or the engine checkout named in the Nightly README for a prebuilt client as the working directory. Prepare Minecraft resources with [JDK 25](https://adoptium.net/temurin/releases/?version=25) and the [engine instructions](https://github.com/cyrillemad/kubache/blob/f4c183ea9699f42fb08affaa588f7d8bce780d0a/README.md#3-prepare-game-files).

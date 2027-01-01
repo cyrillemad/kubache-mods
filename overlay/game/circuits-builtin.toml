@@ -1,0 +1,11 @@
+id = "kubache_circuits"
+name = "Kubache Circuits"
+version = "0.1.0"
+description = "Wires on any face of a block and logic gates for Kubache"
+authors = ["kubache"]
+license = "MIT"
+api = "0.2"
+# Always built into kubache.exe (game/src/main.rs), with no cargo feature.
+builtin = true
+side = "both"
+capabilities = ["registries"]

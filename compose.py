@@ -39,7 +39,7 @@ def layer(repo, commit, dest, kind):
                 if kind != "engine":
                     if name.startswith("overlay/"):
                         name = name[8:]
-                    elif kind == "mods" and name.startswith(("climate/","slim-title/")):
+                    elif kind == "mods" and name.startswith(("climate/","slim-title/","circuits/")):
                         name = "mods/" + name
                     elif kind != "server" or not name.startswith("distribution/"):
                         continue

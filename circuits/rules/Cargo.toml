@@ -1,0 +1,11 @@
+[package]
+name = "circuit-rules"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Kubache's circuits as plain Rust, no game types"
+
+[dependencies]
+
+[workspace]
