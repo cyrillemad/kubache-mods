@@ -265,7 +265,7 @@ fn boxes(at: Slot, laid: Laid) -> Vec<[f64; 6]> {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use std::path::{Path, PathBuf};
 
     use serde_json::Value;
@@ -367,7 +367,7 @@ mod tests {
         assert_eq!(bars.len(), 2);
     }
 
-    fn folder() -> PathBuf {
+    pub fn folder() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mods/circuits")
     }
 

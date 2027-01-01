@@ -9,6 +9,7 @@ mod look;
 mod net;
 pub mod parts;
 mod place;
+mod plate;
 mod saved;
 mod shape;
 mod state;
