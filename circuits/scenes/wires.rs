@@ -1,35 +1,13 @@
 //! The scenes of the wires.
 
 use circuit_rules::geometry::Side;
-use circuit_rules::graph::Part;
-use circuit_rules::wire::Wire;
 use create_engine::ponder::geom::{Face, at};
 use create_engine::ponder::live::Foreign;
-use create_engine::ponder::world::{State, World};
 
 use crate::MOD;
 use crate::live::Wired;
+use crate::stage::{RED, lever, plate};
 use crate::wiring::block;
-
-const RED: Part = Part::Wire(Wire::RedAlloy);
-
-/// The floor of a scene, as Create's own are laid.
-fn plate(world: &mut World, [width, depth]: [i32; 2]) {
-    for (x, z) in (0..width).flat_map(|x| (0..depth).map(move |z| (x, z))) {
-        let block = match (x + z) % 2 {
-            0 => "minecraft:white_concrete",
-            _ => "minecraft:snow_block",
-        };
-        world.put(at(x, 0, z), State::of(block));
-    }
-}
-
-fn lever() -> State {
-    State::of("minecraft:lever")
-        .with("face", "floor")
-        .with("facing", "west")
-        .with("powered", false)
-}
 
 pub const RED_ALLOY: Foreign = Foreign {
     items: &["kubache_circuits:red_alloy_wire"],

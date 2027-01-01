@@ -2,6 +2,7 @@
 //! see `circuits::bench`; the scenes only build, click and tell.
 
 mod live;
+mod stage;
 mod wires;
 mod wiring;
 
