@@ -171,6 +171,11 @@ impl Circuits {
         told
     }
 
+    pub fn is_watched(&self, at: Place) -> bool {
+        let id = self.ids.get(&at);
+        id.is_some_and(|id| self.nodes.get(*id).watched.is_some())
+    }
+
     /// Whether the world looks at the level of the wire at `at`: something that takes a signal is
     /// beside it. What it is told starts from 0.
     pub fn watch(&mut self, at: Place, is_watched: bool) {

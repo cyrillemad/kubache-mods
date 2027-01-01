@@ -59,6 +59,8 @@ pub(crate) struct Node {
 pub struct Circuits {
     pub(crate) nodes: Slab<Node>,
     pub(crate) ids: HashMap<Place, Id>,
+    /// The parts of each chunk.
+    chunks: HashMap<[i32; 2], BTreeSet<Place>>,
     pub(crate) nets: Nets,
     pub(crate) queue: Queue,
     pub(crate) records: Records,
@@ -115,6 +117,11 @@ impl Circuits {
         self.ids.is_empty()
     }
 
+    /// The parts in a chunk, `[x, z]`.
+    pub fn places_in(&self, chunk: [i32; 2]) -> impl Iterator<Item = Place> + '_ {
+        self.chunks.get(&chunk).into_iter().flatten().copied()
+    }
+
     /// Where the parts are, in no order.
     pub fn places(&self) -> impl Iterator<Item = Place> + '_ {
         self.ids.keys().copied()
@@ -124,6 +131,12 @@ impl Circuits {
     pub fn set_part(&mut self, at: Place, part: Option<Part>, around: &dyn Surroundings) {
         if self.part(at) == part.as_ref() {
             return;
+        }
+        if let Some(chunk) = self.chunks.get_mut(&chunk(at)) {
+            chunk.remove(&at);
+            if chunk.is_empty() {
+                self.chunks.remove(&self::chunk(at));
+            }
         }
         let old = self.ids.remove(&at).and_then(|id| {
             for r in 0..4 {
@@ -162,6 +175,7 @@ impl Circuits {
         self.loosen(id, true);
         self.spoil(id);
         self.ids.insert(at, id);
+        self.chunks.entry(chunk(at)).or_default().insert(at);
         id
     }
 
@@ -302,6 +316,10 @@ fn bystanders(at: Place) -> Vec<Place> {
         ]
     });
     around.collect()
+}
+
+fn chunk(at: Place) -> [i32; 2] {
+    [at.pos[0] >> 4, at.pos[2] >> 4]
 }
 
 #[cfg(test)]
@@ -478,5 +496,24 @@ mod tests {
                 assert_eq!(circuits.links(*at), fresh.links(*at), "seed {seed}, {at:?}");
             }
         }
+    }
+
+    #[test]
+    fn a_chunk_knows_its_parts() {
+        let mut circuits = Circuits::new();
+        let flat = Flat::default();
+        let at = |x, z| Place {
+            dim: 0,
+            pos: [x, 0, z],
+            slot: Slot::Face(Side::Down),
+        };
+        for place in [at(-1, 0), at(0, 15), at(15, 0), at(16, 0)] {
+            circuits.set_part(place, RED, &flat);
+        }
+        let parts = |circuits: &Circuits, chunk| circuits.places_in(chunk).collect::<Vec<_>>();
+        assert_eq!(parts(&circuits, [0, 0]), [at(0, 15), at(15, 0)]);
+        assert_eq!(parts(&circuits, [-1, 0]), [at(-1, 0)]);
+        circuits.set_part(at(-1, 0), None, &flat);
+        assert_eq!(parts(&circuits, [-1, 0]), []);
     }
 }

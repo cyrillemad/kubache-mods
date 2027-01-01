@@ -8,15 +8,16 @@ use mod_api::{
     RegisterCommandsEvent, ServerHost, Text,
 };
 
-use crate::{place, state};
+use crate::{place, saved, state};
 
 type Run = fn(&mut dyn ServerHost, &CommandInvocation) -> String;
 
 pub fn register(event: &mut RegisterCommandsEvent<'_>) {
-    let commands: [(&str, Run); 3] = [
+    let commands: [(&str, Run); 4] = [
         ("circuits_debug info", info),
         ("circuits_debug at <pos:block_pos>", at),
         ("circuits_debug check", check),
+        ("circuits_debug save", save),
     ];
     for (usage, run) in commands {
         let execute = move |host: &mut dyn ServerHost,
@@ -48,6 +49,13 @@ fn info(_: &mut dyn ServerHost, _: &CommandInvocation) -> String {
         )
     });
     line.unwrap_or_else(|| OFF.to_owned())
+}
+
+fn save(host: &mut dyn ServerHost, _: &CommandInvocation) -> String {
+    let start = std::time::Instant::now();
+    let is_saved = saved::store(host);
+    let time = start.elapsed().as_micros();
+    format!("saved {is_saved}, {} bytes, {time} us", saved::size())
 }
 
 /// The level where the command runs.

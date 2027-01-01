@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 use circuit_rules::geometry::{Place, Pos, Side, Slot};
-use circuit_rules::graph::Part;
+use circuit_rules::graph::{Part, Surroundings};
 use circuit_rules::wire::Wire;
 use mod_api::{
     BlockChangedEvent, BlockEntityPart, BlockEntityRef, BlockEntityShapes,
@@ -18,7 +18,7 @@ use mod_api::{
 };
 
 use crate::parts::{self, Parts, WIRES};
-use crate::state::{self, Around};
+use crate::state::{self, Around, State};
 use crate::world;
 
 pub const ID: &str = "kubache_circuits:wiring";
@@ -220,34 +220,82 @@ pub fn compare(host: &mut dyn ServerHost, level: LevelRef, pos: Pos) -> u32 {
     let parts = parts.unwrap_or_default();
     let changed = state::with(|state| {
         let dim = state.dimensions.number(level.dimension_id());
-        let around = Around { host, level };
-        let (mut changed, mut dark) = (0, BTreeSet::new());
-        for slot in slots() {
-            let at = Place { dim, pos, slot };
-            let part = parts.part(slot).map(|laid| Part::Wire(laid.wire));
-            if state.graph(dim).part(at) == part.as_ref() {
-                continue;
-            }
-            // What is gone gives no signal any more, nor does the block it stood on.
-            if state.graph(dim).part(at).is_some() {
-                dark.insert(pos);
-                if let Slot::Face(side) = slot {
-                    dark.insert(side.step(pos));
-                }
-            }
-            state.graph(dim).set_part(at, part, &around);
-            state.joined.remove(&at);
-            state.disturbed.insert((dim, pos));
-            state.heard.insert((dim, pos));
-            changed += 1;
-        }
-        (changed, dark)
+        agree(state, dim, pos, &parts, &Around { host, level })
     });
     let (changed, dark) = changed.unwrap_or_default();
     for pos in dark {
         world::notify(host, level, pos, block);
     }
     changed
+}
+
+/// Returns how many parts differed, and the blocks that give no signal any more.
+fn agree(
+    state: &mut State,
+    dim: u16,
+    pos: Pos,
+    parts: &Parts,
+    around: &dyn Surroundings,
+) -> (u32, BTreeSet<Pos>) {
+    let (mut changed, mut dark) = (0, BTreeSet::new());
+    for slot in slots() {
+        let at = Place { dim, pos, slot };
+        let part = parts.part(slot).map(|laid| Part::Wire(laid.wire));
+        if state.graph(dim).part(at) == part.as_ref() {
+            continue;
+        }
+        // What is gone gives no signal any more, nor does the block it stood on.
+        if state.graph(dim).part(at).is_some() {
+            dark.insert(pos);
+            if let Slot::Face(side) = slot {
+                dark.insert(side.step(pos));
+            }
+        }
+        state.graph(dim).set_part(at, part, around);
+        state.joined.remove(&at);
+        state.disturbed.insert((dim, pos));
+        state.heard.insert((dim, pos));
+        changed += 1;
+    }
+    (changed, dark)
+}
+
+/// Notes the wirings of a chunk that has just loaded, to be compared with the graph in the next
+/// tick of its level, and those beside it, which could not see it until now.
+pub fn chunk_loaded(host: &dyn ServerHost, dimension: &str, chunk: [i32; 2]) {
+    let Some(level) = host.level(dimension) else {
+        return;
+    };
+    let [x, z] = chunk.map(|c| c * 16);
+    let (min, max) = ([x, i32::MIN, z], [x + 16, i32::MAX, z + 16]);
+    let entities = level.block_entities(host, min, max).unwrap_or_default();
+    let blocks = entities.into_iter().map(|entity| entity.pos);
+    let blocks = blocks.filter(|pos| level.block_state(host, *pos).is_some_and(is_wiring));
+    let blocks: Vec<_> = blocks.collect();
+    state::with(|state| {
+        let dim = state.dimensions.number(dimension);
+        arrive(state, dim, chunk, &blocks);
+    });
+}
+
+fn arrive(state: &mut State, dim: u16, chunk: [i32; 2], blocks: &[Pos]) {
+    let known = state.graph(dim).places_in(chunk).map(|at| at.pos);
+    let here: BTreeSet<Pos> = known.chain(blocks.iter().copied()).collect();
+    let [x, z] = chunk.map(|c| c * 16);
+    // A wire looks as far as the block behind the one beside it.
+    let is_near =
+        |pos: &Pos| (x - 2..x + 18).contains(&pos[0]) && (z - 2..z + 18).contains(&pos[2]);
+    let mut beside = BTreeSet::new();
+    for (dx, dz) in (-1..=1).flat_map(|dx| (-1..=1).map(move |dz| (dx, dz))) {
+        let parts = state.graph(dim).places_in([chunk[0] + dx, chunk[1] + dz]);
+        beside.extend(parts.map(|at| at.pos).filter(is_near));
+    }
+    for pos in here.iter().chain(&beside) {
+        state.disturbed.insert((dim, *pos));
+        state.heard.insert((dim, *pos));
+    }
+    let here = here.into_iter().map(|pos| (dim, pos));
+    state.arrived.extend(here);
 }
 
 pub fn slots() -> impl Iterator<Item = Slot> {
@@ -553,5 +601,92 @@ mod tests {
             Some(at([0, -1, 1], Side::North)),
         ];
         assert_eq!(arms(wire, touched), (0b1101, 0b1000));
+    }
+
+    struct Open;
+    impl Surroundings for Open {
+        fn is_open(&self, _: u16, _: Pos) -> Option<bool> {
+            Some(true)
+        }
+    }
+
+    const FLOOR: Slot = Slot::Face(Side::Down);
+
+    fn at(x: i32) -> Place {
+        Place {
+            dim: 0,
+            pos: [x, 0, 0],
+            slot: FLOOR,
+        }
+    }
+
+    fn one(wire: Wire) -> Parts {
+        let mut parts = Parts::default();
+        parts.put(FLOOR, wire).unwrap();
+        parts
+    }
+
+    /// Three lit wires, as the graph was saved.
+    fn saved() -> State {
+        let mut state = State::default();
+        for x in 0..3 {
+            let (_, dark) = agree(&mut state, 0, [x, 0, 0], &one(Wire::RedAlloy), &Open);
+            assert!(dark.is_empty());
+        }
+        let port = circuit_rules::net::Port {
+            at: at(0),
+            edge: None,
+        };
+        state.graph(0).set_input(port, 200);
+        state.graph(0).run(1);
+        state
+    }
+
+    #[test]
+    fn compare_adds_what_only_the_block_has() {
+        let mut state = saved();
+        let (changed, dark) = agree(&mut state, 0, [3, 0, 0], &one(Wire::RedAlloy), &Open);
+        assert_eq!((changed, dark.len()), (1, 0));
+        state.graph(0).run(2);
+        assert_eq!(state.graph(0).signal(at(3)), 197);
+    }
+
+    #[test]
+    fn compare_removes_what_only_the_graph_has() {
+        let mut state = saved();
+        let (changed, dark) = agree(&mut state, 0, [1, 0, 0], &Parts::default(), &Open);
+        assert_eq!(changed, 1);
+        // What is beside them has to hear that they are dark.
+        assert_eq!(dark, BTreeSet::from([[1, -1, 0], [1, 0, 0]]));
+        state.graph(0).run(2);
+        assert_eq!(state.graph(0).signal(at(2)), 0);
+    }
+
+    #[test]
+    fn compare_keeps_signals_of_parts_that_agree() {
+        let mut state = saved();
+        for x in 0..3 {
+            let (changed, _) = agree(&mut state, 0, [x, 0, 0], &one(Wire::RedAlloy), &Open);
+            assert_eq!(changed, 0);
+        }
+        assert!(state.graph(0).run(2).is_empty());
+        assert_eq!(state.graph(0).signal(at(2)), 198);
+        // Another wire at the same place is another wire.
+        let (changed, _) = agree(&mut state, 0, [1, 0, 0], &one(Wire::Insulated(3)), &Open);
+        assert_eq!(changed, 1);
+    }
+
+    #[test]
+    fn a_chunk_wakes_its_wires_and_those_beside_it() {
+        let mut state = saved();
+        (state.disturbed, state.heard) = Default::default();
+        // The saved wires are in the chunk before this one; a block has one the graph lacks.
+        arrive(&mut state, 0, [-1, 0], &[[-4, 0, 3]]);
+        assert_eq!(state.arrived, BTreeSet::from([(0, [-4, 0, 3])]));
+        let near = BTreeSet::from([(0, [-4, 0, 3]), (0, [0; 3]), (0, [1, 0, 0])]);
+        assert_eq!(state.heard, near);
+        assert_eq!(state.disturbed, near);
+        arrive(&mut state, 0, [0, 0], &[]);
+        assert_eq!(state.arrived.len(), 4);
     }
 }

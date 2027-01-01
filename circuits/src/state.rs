@@ -20,6 +20,8 @@ pub struct State {
     pub disturbed: BTreeSet<(u16, Pos)>,
     /// Wiring blocks beside which the signal may have changed.
     pub heard: BTreeSet<(u16, Pos)>,
+    /// Wiring blocks that came with their chunk: what is beside them may remember other signals.
+    pub arrived: BTreeSet<(u16, Pos)>,
     /// The edges where wires are joined to ordinary blocks.
     pub joined: HashMap<Place, u8>,
     /// Ticks that ended before the world and the circuits had agreed.

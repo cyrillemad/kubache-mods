@@ -218,6 +218,25 @@ pub fn tick(world: &mut dyn World, dimension: &str) {
     });
 }
 
+/// Tells the signals of the wires that came with their chunk: what is beside them may have been
+/// saved before the last change.
+pub fn greet(world: &mut dyn World, dimension: &str) {
+    let arrived = state::with(|state| {
+        let dim = state.dimensions.number(dimension);
+        let mut told = Vec::new();
+        for pos in state::take_in(&mut state.arrived, dim) {
+            let places = slots().map(|slot| Place { dim, pos, slot });
+            let graph = state.graph(dim);
+            let watched = places.filter(|at| graph.is_watched(*at));
+            told.extend(watched.map(|at| Change::Cell(at, outside(graph.signal(at)))));
+        }
+        (dim, told)
+    });
+    if let Some((dim, told)) = arrived {
+        tell(world, dim, dimension, &told);
+    }
+}
+
 /// Goes on with the circuits of the dimensions that the game did not tick: nobody is there. What
 /// the world gives them stays as it was.
 pub fn tick_idle(world: &mut dyn World) {

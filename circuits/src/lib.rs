@@ -6,13 +6,15 @@
 mod debug;
 pub mod parts;
 mod place;
+mod saved;
 mod state;
 mod world;
 
 use mod_api::{
-    BlockChangedEvent, BuildCreativeModeTabContentsEvent, Hooks, HostSide, LevelHost,
-    LevelTickPostEvent, RegisterCommandsEvent, Registrar, RegistrationContext,
-    ServerAboutToStartEvent, ServerHost, ServerStoppedEvent, ServerTickEvent, ServerTickPhase,
+    BlockChangedEvent, BuildCreativeModeTabContentsEvent, ChunkLoadEvent, Hooks, HostSide,
+    LevelHost, LevelLoadEvent, LevelTickPostEvent, RegisterCommandsEvent, Registrar,
+    RegistrationContext, ServerAboutToStartEvent, ServerHost, ServerStoppedEvent,
+    ServerStoppingEvent, ServerTickEvent, ServerTickPhase, WorldSaveStartEvent,
 };
 
 /// The mod.
@@ -23,10 +25,30 @@ pub struct Circuits;
 impl Hooks for Circuits {
     fn register(&self, registrar: &mut dyn Registrar, _: &RegistrationContext) {
         place::register(registrar);
+        saved::register(registrar);
     }
 
     fn server_about_to_start(&self, _: &mut dyn ServerHost, _: &mut ServerAboutToStartEvent) {
         state::open();
+    }
+
+    fn level_load(&self, host: &mut dyn ServerHost, event: &mut LevelLoadEvent<'_>) {
+        if event.dimension == state::OVERWORLD {
+            saved::load(host);
+        }
+    }
+
+    fn world_save_start(&self, host: &mut dyn ServerHost, _: &mut WorldSaveStartEvent) {
+        saved::store(host);
+    }
+
+    /// The world is saved after this.
+    fn server_stopping(&self, host: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
+        saved::store(host);
+    }
+
+    fn chunk_load(&self, host: &mut dyn ServerHost, event: &mut ChunkLoadEvent<'_>) {
+        place::chunk_loaded(host, event.dimension, event.chunk);
     }
 
     fn server_stopped(&self, _: &mut dyn ServerHost, _: &mut ServerStoppedEvent) {
@@ -37,7 +59,9 @@ impl Hooks for Circuits {
         if let HostSide::Server(host) = host {
             place::level_tick(host, event.level);
             if event.level.in_place(host) {
-                world::tick(&mut world::Server(host), event.level.dimension_id());
+                let dimension = event.level.dimension_id();
+                world::greet(&mut world::Server(host), dimension);
+                world::tick(&mut world::Server(host), dimension);
             }
         }
     }
