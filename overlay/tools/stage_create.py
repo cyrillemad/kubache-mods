@@ -7,6 +7,11 @@ A statically linked built-in mod still reads its package folder at start:
 
     python tools/stage_create.py                      # next to core/target/release/kubache.exe
     python tools/stage_create.py --exe-dir core/target/fast
+    python tools/stage_create.py --exe-dir <dir> --pack   # create/ as one archive, create.smod
+
+`--pack` is for the builds players get. The game reads every file of the package at
+start, and Windows Defender scans each of the 21 thousand as it opens: about a minute on a cold start. The
+archive is stored, not compressed: the launcher's packs compress it. Same inputs give the same bytes.
 
 Kubache's own data for the Create package (game/create-builtin/: no diamond ore in the overworld
 and no ancient debris in the Nether, both only from Ore Excavation veins; the diamond drill on
@@ -21,6 +26,7 @@ The kubache_climate mod (mods/climate, always built in) is staged with its asset
 import argparse
 import json
 import shutil
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -94,22 +100,57 @@ def stage_climate(exe_dir):
     return climate
 
 
+def create_files(mod=MOD):
+    """The Create package: {path in the package: source file}, Kubache's overlay applied."""
+    files = {"sunrise-mod.toml": MANIFEST}
+    for sub in ("assets", "data"):
+        for path in (mod / sub).rglob("*"):
+            if path.is_file():
+                files[path.relative_to(mod).as_posix()] = path
+    for path, name in overlay_files():
+        files[name] = path
+    return files
+
+
+def write_archive(files, dest):
+    """`files` ({name: source}) as a stored zip at `dest`: names sorted, no timestamps or modes of this machine."""
+    tmp = dest.with_name(dest.name + ".tmp")
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as archive:
+        for name in sorted(files):
+            entry = zipfile.ZipInfo(name)  # dated 1980-01-01
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, files[name].read_bytes())
+    tmp.replace(dest)
+
+
+def stage_create(exe_dir, pack=False):
+    """A fresh Create package beside the executable in `exe_dir`: the folder `create/`, or `create.smod`.
+
+    The other form is removed: the game would take the archive over the folder."""
+    mods = Path(exe_dir) / "sunrise-native-mods"
+    folder, archive = mods / "create", mods / "create.smod"
+    if folder.exists():
+        shutil.rmtree(folder)
+    archive.unlink(missing_ok=True)
+    mods.mkdir(parents=True, exist_ok=True)
+    files = create_files()
+    if pack:
+        write_archive(files, archive)
+    else:
+        for name, path in files.items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, folder / name)
+    return (archive if pack else folder), len(files)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--exe-dir", type=Path, default=ROOT / "core" / "target" / "release")
+    ap.add_argument("--pack", action="store_true", help="stage the Create package as one archive, create.smod")
     args = ap.parse_args()
 
-    dest = args.exe_dir.resolve() / "sunrise-native-mods" / "create"
-    if dest.exists():
-        shutil.rmtree(dest)
-    dest.mkdir(parents=True)
-    shutil.copyfile(MANIFEST, dest / "sunrise-mod.toml")
-    for sub in ("assets", "data"):
-        shutil.copytree(MOD / sub, dest / sub)
-    for path, name in overlay_files():
-        (dest / name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, dest / name)
-    files = sum(1 for p in dest.rglob("*") if p.is_file())
+    dest, files = stage_create(args.exe_dir.resolve(), args.pack)
     print(f"staged {files} files in {dest}")
 
     slim = args.exe_dir.resolve() / "sunrise-native-mods" / "slim_title"

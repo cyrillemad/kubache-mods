@@ -19,6 +19,8 @@ slim-title = ["dep:slim-title"]
 [dependencies]
 sunrise-gameplay-common = { path = "../core/crates/sunrise-gameplay-common" }
 sunrise-game = { path = "../core/crates/sunrise-game", default-features = false }
+# Reads a built-in's staged manifest, from its folder or its archive (main.rs).
+sunrise-mod-package = { path = "../core/crates/sunrise-mod-package", default-features = false }
 sunrise-client-input = { path = "../core/crates/sunrise-client-input", optional = true }
 # Where the pause menu's bug reports go: set from the build's environment (main.rs).
 sunrise-bug-report = { path = "../core/crates/sunrise-bug-report" }
@@ -43,4 +45,3 @@ serde_json = "1"
 create-engine = { path = "../mods/create-sunrise/create/src/engine" }
 sunrise-sim = { path = "../core/crates/sunrise-sim" }
 sunrise-world = { path = "../core/crates/sunrise-world" }
-sunrise-mod-package = { path = "../core/crates/sunrise-mod-package", default-features = false }
