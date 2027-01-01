@@ -1,0 +1,19 @@
+[package]
+name = "circuit-scenes"
+version = "0.1.0"
+edition = "2024"
+# Apache-2.0 covers the Kubache wrapper. The linked mod retains its own license.
+license = "Apache-2.0"
+publish = false
+description = "The Ponder scenes of mods/circuits"
+
+[lib]
+path = "../../mods/circuits/scenes/lib.rs"
+
+[dependencies]
+circuits = { path = "../circuits-builtin" }
+circuit-rules = { path = "../../mods/circuits/rules" }
+create-engine = { path = "../../mods/create-sunrise/create/src/engine" }
+
+[dev-dependencies]
+serde_json = "1"

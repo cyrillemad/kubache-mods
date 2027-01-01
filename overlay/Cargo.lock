@@ -479,6 +479,16 @@ name = "circuit-rules"
 version = "0.1.0"
 
 [[package]]
+name = "circuit-scenes"
+version = "0.1.0"
+dependencies = [
+ "circuit-rules",
+ "circuits",
+ "create-engine",
+ "serde_json",
+]
+
+[[package]]
 name = "circuits"
 version = "0.1.0"
 dependencies = [
@@ -1639,6 +1649,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 name = "kubache"
 version = "0.1.0"
 dependencies = [
+ "circuit-scenes",
  "circuits",
  "climate",
  "create",

@@ -3,6 +3,7 @@
 //! (`mods/circuits/rules`); this crate binds it to the mod API. After Project: Red by MrTJP,
 //! see LICENSES/ProjectRed-MIT.txt.
 
+pub mod bench;
 mod click;
 mod debug;
 mod glow;
@@ -21,12 +22,12 @@ use std::sync::Arc;
 use mod_api::{
     AddSectionGeometryEvent, BlockChangedEvent, BuildCreativeModeTabContentsEvent, ChunkLoadEvent,
     ChunkSentEvent, ChunkUnwatchEvent, ClientHost, ClientPlayerLoggingOutEvent, ClientReloadHost,
-    ClientResourcesReloadedEvent, ClientSetupContext, ClientSetupEvent, ClientTickPostEvent, Flow, Hooks,
-    HostSide, LevelHost, LevelLoadEvent, LevelTickPostEvent, PlayerLoggedOutEvent,
+    ClientResourcesReloadedEvent, ClientSetupContext, ClientSetupEvent, ClientTickPostEvent, Flow,
+    Hooks, HostSide, LevelHost, LevelLoadEvent, LevelTickPostEvent, PlayerLoggedOutEvent,
     PrepareRenderBuffersEvent, RegisterCommandsEvent, RegisterRenderPipelinesEvent,
-    RegisterSpriteSourcesEvent, Registrar, RegistrationContext, RenderLevelStageEvent, RightClickBlockEvent,
-    ServerAboutToStartEvent, ServerHost, ServerStoppedEvent, ServerStoppingEvent, ServerTickEvent,
-    ServerTickPhase, WorldSaveStartEvent,
+    RegisterSpriteSourcesEvent, Registrar, RegistrationContext, RenderLevelStageEvent,
+    RightClickBlockEvent, ServerAboutToStartEvent, ServerHost, ServerStoppedEvent,
+    ServerStoppingEvent, ServerTickEvent, ServerTickPhase, WorldSaveStartEvent,
 };
 
 /// The mod.

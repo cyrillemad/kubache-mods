@@ -27,6 +27,7 @@ sunrise-bug-report = { path = "../core/crates/sunrise-bug-report" }
 create = { path = "../crates/create-builtin" }
 climate = { path = "../crates/climate-builtin" }
 circuits = { path = "../crates/circuits-builtin" }
+circuit-scenes = { path = "../crates/circuit-scenes-builtin" }
 slim-title = { path = "../crates/slim-title-builtin", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]

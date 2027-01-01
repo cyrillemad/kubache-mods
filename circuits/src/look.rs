@@ -302,7 +302,7 @@ pub fn tick(host: &mut dyn ClientHost) {
 }
 
 /// The wires in the order of their items, then the gates in each of their modes.
-fn sprites() -> impl Iterator<Item = String> {
+pub fn sprites() -> impl Iterator<Item = String> {
     let ids = (0..WIRES).map(|n| item_id(Part::Wire(wire(n))));
     let wires = ids.map(|id| id.replacen(':', ":block/wire/", 1));
     wires.chain(plate::all().map(|(kind, mode)| {
@@ -311,7 +311,7 @@ fn sprites() -> impl Iterator<Item = String> {
     }))
 }
 
-fn sprite_of(part: Part) -> usize {
+pub fn sprite_of(part: Part) -> usize {
     match part {
         Part::Wire(_) => number(part),
         Part::Gate(gate) => WIRES + plate::index(gate.kind, gate.mode),

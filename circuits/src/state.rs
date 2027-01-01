@@ -98,6 +98,25 @@ pub fn with<R>(f: impl FnOnce(&mut State) -> R) -> Option<R> {
     STATE.with(|state| Some(f(state.try_borrow_mut().ok()?.as_mut()?)))
 }
 
+/// Puts `mine` in the place of the circuits of the world while `f` runs, and then back, even if it
+/// panics. Not for use in the middle of `with`.
+pub fn lend<R>(mine: &mut State, f: impl FnOnce() -> R) -> R {
+    struct Back<'a> {
+        mine: &'a mut State,
+        world: Option<State>,
+    }
+    impl Drop for Back<'_> {
+        fn drop(&mut self) {
+            if let Some(mine) = STATE.replace(self.world.take()) {
+                *self.mine = mine;
+            }
+        }
+    }
+    let world = STATE.replace(Some(std::mem::take(mine)));
+    let _back = Back { mine, world };
+    f()
+}
+
 /// Notes that the wiring at `pos` has to be looked at.
 pub fn disturb(dimension: &str, pos: Pos) {
     with(|state| {
