@@ -159,6 +159,8 @@ pub(crate) struct Memory {
     pub was_on: bool,
     /// The tick it is to switch at.
     pub due: Option<u64>,
+    /// The edges that got a signal when it last looked. Found again after loading.
+    pub seen: u8,
     /// What the world gives each edge of its face.
     pub given: [u8; 4],
     /// The source of each edge it gives a signal to.
