@@ -87,6 +87,11 @@ impl<T> Slab<T> {
         id
     }
 
+    /// One more than the highest number ever given.
+    pub fn len(&self) -> u32 {
+        self.values.len() as u32
+    }
+
     pub fn take(&mut self, id: u32) -> Option<T> {
         let value = self.values.get_mut(id as usize)?.take()?;
         self.free.push(id);
@@ -158,6 +163,7 @@ impl Circuits {
             let given = &mut memory.given[usize::from(r & 3)];
             if std::mem::replace(given, strength) != strength {
                 self.pokes.push(id);
+                self.edited(id);
             }
             return;
         }
@@ -165,6 +171,7 @@ impl Circuits {
             Some(source) => {
                 if self.nets.set_strength(source, strength) {
                     self.nets.changed.extend(node.net);
+                    self.edited(id);
                 }
             }
             // Kept once it is there, so that a lever builds no net again.
@@ -253,6 +260,7 @@ impl Circuits {
 
     /// What `id` touches or gives has changed.
     pub(crate) fn spoil(&mut self, id: Id) {
+        self.loosen(id, false);
         let node = self.nodes.get(id);
         if node.memory.is_some() {
             self.pokes.push(id);

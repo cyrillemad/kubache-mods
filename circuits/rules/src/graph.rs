@@ -6,6 +6,7 @@ use crate::gate::{Gate, Memory};
 use crate::geometry::{Place, Pos, Side, Slot, edge, edge_towards};
 use crate::net::{Feed, Nets, Slab, SourceId};
 use crate::queue::Queue;
+use crate::saved::Records;
 use crate::wire::{Wire, joins};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,7 +17,7 @@ pub enum Part {
 
 impl Part {
     /// The edges something can touch.
-    fn edges(self) -> u8 {
+    pub(crate) fn edges(self) -> u8 {
         match self {
             Part::Wire(_) => 0xF,
             Part::Gate(gate) => gate.inputs() | gate.outputs(),
@@ -50,6 +51,8 @@ pub(crate) struct Node {
     pub feed: Feed,
     /// The last walk that came by.
     pub walk: u32,
+    /// The record it is saved in.
+    pub record: Option<u32>,
 }
 
 #[derive(Debug, Default)]
@@ -58,6 +61,7 @@ pub struct Circuits {
     pub(crate) ids: HashMap<Place, Id>,
     pub(crate) nets: Nets,
     pub(crate) queue: Queue,
+    pub(crate) records: Records,
     /// Gates that have to look at their inputs.
     pub(crate) pokes: Vec<Id>,
     /// Watched wires that may have a new level.
@@ -99,28 +103,36 @@ impl Circuits {
             self.nodes.take(id)
         });
         if let Some(part) = part {
-            let memory = match part {
-                Part::Wire(_) => None,
-                Part::Gate(gate) => Some(Box::new(self.memory_for(gate, old))),
-            };
-            let id = self.nodes.put(Node {
-                at,
-                part,
-                memory,
-                watched: None,
-                links: [None; 4],
-                input: None,
-                net: None,
-                feed: Feed::Pairs(Vec::new()),
-                walk: 0,
-            });
-            self.spoil(id);
-            self.ids.insert(at, id);
+            let id = self.add(at, part, old);
             self.relink(id, around);
         }
         for other in bystanders(at) {
             self.recheck(other, around);
         }
+    }
+
+    /// Puts a part that touches nothing yet where there is none. `old` was there before it.
+    pub(crate) fn add(&mut self, at: Place, part: Part, old: Option<Node>) -> Id {
+        let memory = match part {
+            Part::Wire(_) => None,
+            Part::Gate(gate) => Some(Box::new(self.memory_for(gate, old))),
+        };
+        let id = self.nodes.put(Node {
+            at,
+            part,
+            memory,
+            watched: None,
+            links: [None; 4],
+            input: None,
+            net: None,
+            feed: Feed::Pairs(Vec::new()),
+            walk: 0,
+            record: None,
+        });
+        self.loosen(id, true);
+        self.spoil(id);
+        self.ids.insert(at, id);
+        id
     }
 
     /// A gate turned or set to another mode goes on from where it was.

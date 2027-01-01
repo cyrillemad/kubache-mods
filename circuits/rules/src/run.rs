@@ -40,6 +40,7 @@ impl Circuits {
                 _ => gate.is_on(self.given(id)),
             };
             switched.push((id, to_lit));
+            self.edited(id);
         }
         for (id, to_lit) in switched {
             self.light(id, to_lit);
@@ -81,19 +82,24 @@ impl Circuits {
     fn poke(&mut self, id: Id, gate: Gate, is_on: bool, now: u64) {
         let node = self.nodes.get_mut(id);
         let (at, memory) = (node.at, node.memory.as_mut().expect("a gate"));
+        let was_on = memory.was_on;
         let starts = match gate.kind {
             Kind::Pulse => {
-                let began = is_on && !memory.was_on;
                 memory.was_on = is_on;
-                began && !memory.is_lit
+                is_on && !was_on && !memory.is_lit
             }
             _ => is_on != memory.is_lit && memory.due.is_none(),
         };
+        let due = now + gate.delay();
+        if starts {
+            memory.due = Some(due);
+        }
+        if starts || memory.was_on != was_on {
+            self.edited(id);
+        }
         if !starts {
             return;
         }
-        let due = now + gate.delay();
-        memory.due = Some(due);
         self.queue.put(due, at);
         if gate.kind == Kind::Pulse {
             self.light(id, true);

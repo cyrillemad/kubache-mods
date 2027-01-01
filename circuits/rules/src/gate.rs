@@ -36,7 +36,34 @@ const LEFT: u8 = 8;
 /// By mode, in ticks.
 const REPEATER_DELAYS: [u64; 9] = [2, 4, 6, 8, 16, 32, 64, 128, 256];
 
+impl Kind {
+    /// In the order they are saved in: add new ones at the end.
+    pub const ALL: [Kind; 11] = [
+        Kind::Or,
+        Kind::Nor,
+        Kind::Not,
+        Kind::And,
+        Kind::Nand,
+        Kind::Xor,
+        Kind::Xnor,
+        Kind::Buffer,
+        Kind::Multiplexer,
+        Kind::Pulse,
+        Kind::Repeater,
+    ];
+}
+
 impl Gate {
+    /// How many modes this kind has, from 0.
+    pub fn modes(self) -> u8 {
+        match self.kind {
+            Kind::Or | Kind::Nor | Kind::Not | Kind::And | Kind::Nand => 7,
+            Kind::Buffer => 4,
+            Kind::Repeater => REPEATER_DELAYS.len() as u8,
+            Kind::Xor | Kind::Xnor | Kind::Multiplexer | Kind::Pulse => 1,
+        }
+    }
+
     /// The same gate after one more click with a screwdriver.
     pub fn next_mode(self) -> Gate {
         let mode = match self.kind {
@@ -50,9 +77,7 @@ impl Gate {
                 6 => 3,
                 _ => 0,
             },
-            Kind::Buffer => (self.mode + 1) % 4,
-            Kind::Repeater => (self.mode + 1) % REPEATER_DELAYS.len() as u8,
-            Kind::Xor | Kind::Xnor | Kind::Multiplexer | Kind::Pulse => 0,
+            _ => (self.mode + 1) % self.modes(),
         };
         Gate { mode, ..self }
     }
@@ -148,20 +173,6 @@ mod tests {
     use crate::net::Port;
     use crate::test_world::{Flat, floor, trace};
 
-    const ALL: [Kind; 11] = [
-        Kind::Or,
-        Kind::Nor,
-        Kind::Not,
-        Kind::And,
-        Kind::Nand,
-        Kind::Xor,
-        Kind::Xnor,
-        Kind::Buffer,
-        Kind::Multiplexer,
-        Kind::Pulse,
-        Kind::Repeater,
-    ];
-
     /// The edges that are off in each mode of a gate that can switch off three of them.
     const OFF: [&str; 7] = ["", "a", "b", "ab", "c", "ac", "bc"];
 
@@ -236,7 +247,7 @@ mod tests {
 
     #[test]
     fn every_simple_gate_follows_its_table() {
-        for kind in ALL.into_iter().filter(|kind| *kind != Kind::Pulse) {
+        for kind in Kind::ALL.into_iter().filter(|kind| *kind != Kind::Pulse) {
             let modes = match kind {
                 Kind::Or | Kind::Nor | Kind::Not | Kind::And | Kind::Nand => 7,
                 Kind::Buffer => 4,

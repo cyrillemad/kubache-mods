@@ -11,6 +11,7 @@ pub mod graph;
 pub mod net;
 mod queue;
 pub mod run;
+pub mod saved;
 #[cfg(test)]
 mod test_world;
 pub mod wire;

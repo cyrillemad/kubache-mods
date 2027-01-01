@@ -79,11 +79,15 @@ impl Dice {
             Kind::Pulse,
             Kind::Repeater,
         ];
-        Part::Gate(Gate {
+        let mut gate = Gate {
             kind: kinds[self.roll(6) as usize],
             turn: self.roll(4) as u8,
-            mode: self.roll(3) as u8,
-        })
+            mode: 0,
+        };
+        for _ in 0..self.roll(3) {
+            gate = gate.next_mode();
+        }
+        Part::Gate(gate)
     }
 
     pub fn wire(&mut self) -> Part {
